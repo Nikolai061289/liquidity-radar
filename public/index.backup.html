@@ -1,0 +1,411 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIQUIDITY RADAR PRO 3.0</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1119;color:#e8edf5;
+ font:14px Arial,sans-serif
+}
+header{
+ background:#121d29;padding:18px;
+ display:flex;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;gap:12px
+}
+h1{font-size:21px;color:#54d6ad;margin:0}
+main{max-width:1200px;margin:auto;padding:15px}
+.cards{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:10px
+}
+.card,section{
+ background:#14202d;border-radius:10px;padding:15px
+}
+.value{font-size:23px;font-weight:bold;margin-top:8px}
+.green{color:#48d6a0}
+.red{color:#ff7777}
+small,.muted{color:#91a2b5}
+section{margin-top:13px;overflow:auto}
+h3{margin-top:0}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{
+ padding:10px 7px;border-bottom:1px solid #293747;
+ text-align:right;white-space:nowrap
+}
+th:first-child,td:first-child{text-align:left}
+.status{color:#48d6a0}
+.error{color:#ff7777}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+select,button{
+ background:#1c2a39;color:white;
+ border:1px solid #35475a;padding:10px;border-radius:7px
+}
+#connection{font-size:13px}
+@media(min-width:700px){
+ .cards{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <h1>◈ LIQUIDITY RADAR PRO 3.0</h1>
+ <span id="connection">Подключение...</span>
+</header>
+
+<main>
+ <div class="toolbar">
+ <select id="symbol">
+   <option value="ALL">ALL — Все монеты</option>
+   <option value="BTC">BTC</option>
+   <option value="ETH">ETH</option>
+   <option value="SOL">SOL</option>
+</select>
+
+<input
+   id="coinSearch"
+   placeholder="Поиск монеты..."
+   style="padding:10px;border-radius:7px;
+   background:#1c2a39;color:white;
+   border:1px solid #35475a;width:180px"
+>
+
+<button id="searchCoin">Найти монету</button>
+  <button id="refresh">Обновить</button>
+ </div>
+
+<section>
+  <h3>ALL SCANNER — Сканирование всех монет</h3>
+
+  <div class="toolbar">
+    <button id="startScanner">Запустить сканер</button>
+    <button id="refreshScanner">Обновить результаты</button>
+  </div>
+
+  <p id="scannerStatus">Сканер не запущен</p>
+
+  <div style="background:#293747;height:12px;border-radius:8px;overflow:hidden">
+    <div id="scannerProgress"
+         style="width:0%;height:12px;background:#48d6a0">
+    </div>
+  </div>
+
+  <p id="scannerCount">Обработано: 0 / 0</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Монета</th>
+        <th>Количество бирж</th>
+        <th>Статус</th>
+      </tr>
+    </thead>
+    <tbody id="scannerResults">
+      <tr><td colspan="3">Ожидание запуска...</td></tr>
+    </tbody>
+  </table>
+</section>
+
+ <div class="cards">
+  <div class="card">
+   <small>Средняя цена бирж</small>
+   <div class="value" id="average">—</div>
+  </div>
+  <div class="card">
+   <small>Минимальная цена</small>
+   <div class="value green" id="minimum">—</div>
+  </div>
+  <div class="card">
+   <small>Максимальная цена</small>
+   <div class="value red" id="maximum">—</div>
+  </div>
+  <div class="card">
+   <small>Работающие биржи</small>
+   <div class="value" id="connected">0 / 9</div>
+  </div>
+ </div>
+
+ <section>
+  <h3>Мониторинг бирж</h3>
+  <table>
+   <thead>
+    <tr>
+     <th>Биржа</th>
+     <th>Цена</th>
+     <th>Дисбаланс</th>
+     <th>Покупки USD*</th>
+     <th>Продажи USD*</th>
+     <th>Крупные заявки</th>
+    </tr>
+   </thead>
+   <tbody id="exchanges">
+    <tr><td colspan="6">Ожидание данных...</td></tr>
+   </tbody>
+  </table>
+  <small>* Предварительная оценка по доступной глубине стакана. Значения разных типов контрактов пока нельзя считать полностью сопоставимыми.</small>
+ </section>
+
+ <section>
+  <h3>Крупные заявки</h3>
+  <table>
+   <thead>
+    <tr>
+     <th>Биржа</th>
+     <th>Сторона</th>
+     <th>Цена</th>
+     <th>Объём USD*</th>
+    </tr>
+   </thead>
+   <tbody id="walls">
+    <tr><td colspan="4">Ожидание данных...</td></tr>
+   </tbody>
+  </table>
+ </section>
+
+ <section>
+  <h3>Состояние системы</h3>
+  <p id="updated">Последнее обновление: —</p>
+  <p class="muted">
+   Анализируемый инструмент: BTC Futures.
+   Остальные монеты будут подключены следующим этапом.
+  </p>
+  <p class="muted">
+   Данные предназначены для мониторинга, а не являются гарантией торгового сигнала.
+  </p>
+ </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let socket;
+let latest = null;
+
+function money(value){
+ return Number(value).toLocaleString("ru-RU",{
+  maximumFractionDigits:2
+ });
+}
+
+function safeText(value){
+ return String(value ?? "");
+}
+
+function cell(row,value,className=""){
+ const td=document.createElement("td");
+ td.textContent=safeText(value);
+ if(className) td.className=className;
+ row.appendChild(td);
+ return td;
+}
+
+function render(snapshot){
+ if(!snapshot || !snapshot.exchanges) return;
+
+ latest=snapshot;
+ const entries=Object.entries(snapshot.exchanges)
+  .filter(([id,x])=>x.status==="CONNECTED");
+
+ const prices=entries
+  .map(([id,x])=>Number(x.price))
+  .filter(x=>Number.isFinite(x) && x>0);
+
+ $("connected").textContent=entries.length+" / 9";
+
+ if(prices.length){
+  const avg=prices.reduce((a,b)=>a+b,0)/prices.length;
+  $("average").textContent=money(avg);
+  $("minimum").textContent=money(Math.min(...prices));
+  $("maximum").textContent=money(Math.max(...prices));
+ }else{
+  $("average").textContent="—";
+  $("minimum").textContent="—";
+  $("maximum").textContent="—";
+ }
+
+ const exchangeBody=$("exchanges");
+ exchangeBody.replaceChildren();
+
+ for(const [id,x] of Object.entries(snapshot.exchanges)){
+  const tr=document.createElement("tr");
+
+  cell(tr,id);
+  if(x.status!=="CONNECTED"){
+   const td=cell(tr,x.error || "Нет данных","error");
+   td.colSpan=5;
+  }else{
+   cell(tr,money(x.price));
+   cell(tr,money(x.imbalance)+"%",
+    x.imbalance>=0?"green":"red");
+   cell(tr,money(x.bidVolume));
+   cell(tr,money(x.askVolume));
+   cell(tr,(x.largeBids?.length||0)+
+    " / "+(x.largeAsks?.length||0));
+  }
+  exchangeBody.appendChild(tr);
+ }
+
+ const wallBody=$("walls");
+ wallBody.replaceChildren();
+
+ const walls=[];
+
+ for(const [id,x] of entries){
+  for(const item of (x.largeBids||[])){
+   walls.push({...item,id});
+  }
+  for(const item of (x.largeAsks||[])){
+   walls.push({...item,id});
+  }
+ }
+
+ walls.sort((a,b)=>b.usdValue-a.usdValue);
+
+ if(!walls.length){
+  const tr=document.createElement("tr");
+  cell(tr,"Крупных заявок не обнаружено");
+  wallBody.appendChild(tr);
+ }else{
+  for(const item of walls.slice(0,30)){
+   const tr=document.createElement("tr");
+   cell(tr,item.id);
+   cell(tr,item.side,
+    item.side==="BUY"?"green":"red");
+   cell(tr,money(item.price));
+   cell(tr,money(item.usdValue));
+   wallBody.appendChild(tr);
+  }
+ }
+
+ $("updated").textContent=
+  "Последнее обновление: "+
+  new Date(snapshot.timestamp).toLocaleTimeString("ru-RU");
+}
+
+function connect(){
+ if(socket) socket.close();
+
+ const protocol=location.protocol==="https:"?"wss":"ws";
+ socket=new WebSocket(protocol+"://"+location.host);
+
+ socket.onopen=()=>{
+  $("connection").textContent="Сервер подключён";
+  $("connection").className="status";
+ };
+
+ socket.onmessage=event=>{
+  try{
+   const msg=JSON.parse(event.data);
+   if(msg.type==="snapshot") render(msg.data);
+  }catch(error){
+   console.error("Ошибка данных:",error);
+  }
+ };
+
+ socket.onclose=()=>{
+  $("connection").textContent="Соединение потеряно";
+  $("connection").className="error";
+  setTimeout(connect,3000);
+ };
+
+ socket.onerror=()=>{
+  $("connection").textContent="Ошибка соединения";
+  $("connection").className="error";
+ };
+}
+let marketCoins = [];
+
+async function loadAllCoins(){
+  try{
+    const response = await fetch("/api/markets");
+    const data = await response.json();
+
+    marketCoins = data.coins || [];
+
+    $("symbol").innerHTML = "";
+
+    const all = document.createElement("option");
+    all.value = "ALL";
+    all.textContent = "ALL — Все монеты";
+    $("symbol").appendChild(all);
+
+    marketCoins.forEach(coin=>{
+      const option = document.createElement("option");
+      option.value = coin;
+      option.textContent = coin;
+      $("symbol").appendChild(option);
+    });
+
+    console.log("Загружено монет:", marketCoins.length);
+
+  }catch(error){
+    console.error("Ошибка загрузки монет:",error);
+  }
+}
+
+$("searchCoin").onclick=()=>{
+  const query = $("coinSearch").value
+    .trim()
+    .toUpperCase();
+
+  const found = marketCoins.find(
+    coin => coin === query
+  );
+
+  if(found){
+    $("symbol").value = found;
+    alert("Монета найдена: " + found);
+  }else{
+    alert("Монета не найдена в базе");
+  }
+};
+
+loadAllCoins();
+$("refresh").onclick=async()=>{
+ try{
+  const response=await fetch("/api/snapshot");
+  const data=await response.json();
+  render(data);
+ }catch(error){
+  console.error(error);
+ }
+};
+
+
+$("symbol").onchange = async () => {
+  const coin = $("symbol").value;
+
+  try {
+    $("connection").textContent =
+      "Переключение на " + coin + "...";
+
+    const response = await fetch("/api/symbol", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ coin })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Ошибка переключения");
+    }
+
+    console.log("Выбрана монета:", data.selectedCoin);
+
+  } catch (error) {
+    $("connection").textContent = error.message;
+    console.error(error);
+  }
+};
+
+
+connect();
+</script>
+</body>
+</html>

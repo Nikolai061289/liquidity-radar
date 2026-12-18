@@ -1,0 +1,19 @@
+{
+  "name": "liquidity-radar-pro",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "ccxt": "^4.5.97",
+    "express": "^5.3.0",
+    "lightweight-charts": "^4.2.1",
+    "ws": "^8.23.2"
+  }
+}
