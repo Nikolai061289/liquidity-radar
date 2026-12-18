@@ -83,7 +83,49 @@ select,button{
 
 .zone-box.spot-zone{border:2px solid #00f5d4 !important;box-shadow:0 0 14px rgba(0,245,212,0.45), inset 0 0 10px rgba(0,245,212,0.2) !important;}
 .zone-box.spot-liq-combo{border:2px solid #ffd166 !important;box-shadow:0 0 18px rgba(255,209,102,0.6), inset 0 0 12px rgba(0,245,212,0.3) !important;}
-</style></head>
+</style><style id="mobile-chart-fix">
+@media (max-width: 950px) {
+  .chart-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+  }
+  .chart-layout .chart-wrap,
+  .chart-wrap {
+    flex: none !important;
+    width: 100% !important;
+    height: 380px !important;
+    min-height: 360px !important;
+    display: block !important;
+    position: relative !important;
+  }
+  #mainChart {
+    width: 100% !important;
+    height: 380px !important;
+    min-height: 360px !important;
+  }
+  .watchlist-box {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 240px !important;
+    margin-top: 10px !important;
+  }
+}
+</style>
+<script>
+window.addEventListener("load", function() {
+  setTimeout(function() {
+    var mc = document.getElementById("mainChart");
+    if (mc && typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(function() {
+        window.dispatchEvent(new Event("resize"));
+      }).observe(mc);
+    }
+    window.dispatchEvent(new Event("resize"));
+  }, 500);
+});
+</script>
+</head>
 <body>
 
 <header>
@@ -892,6 +934,7 @@ window.drawRoute16 = function (overlay, anchorX, maxW, maxH) {
 
 setInterval(()=>{const ov=document.getElementById("zoneOverlay");if(!ov||typeof mCandles==="undefined"||!mCandles)return;let box=document.getElementById("r16Layer");if(!box){box=document.createElement("div");box.id="r16Layer";box.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:25";ov.parentNode.appendChild(box);}box.innerHTML="";let ax=lastCandleTime?mChart.timeScale().timeToCoordinate(lastCandleTime):null;if(ax===null||!Number.isFinite(ax))ax=ov.clientWidth*0.58;ax=Math.max(80,Math.min(ov.clientWidth-90,ax));window.drawRoute16(box,ax,ov.clientWidth,ov.clientHeight);},600);</script><script src="neon-draw.js"></script><script src="layers-panel.js"></script><script src="route16.js"></script></body>
 </html>
+
 
 
 
