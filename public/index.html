@@ -84,31 +84,105 @@ select,button{
 .zone-box.spot-zone{border:2px solid #00f5d4 !important;box-shadow:0 0 14px rgba(0,245,212,0.45), inset 0 0 10px rgba(0,245,212,0.2) !important;}
 .zone-box.spot-liq-combo{border:2px solid #ffd166 !important;box-shadow:0 0 18px rgba(255,209,102,0.6), inset 0 0 12px rgba(0,245,212,0.3) !important;}
 </style><style id="mobile-chart-fix">
+/* 1. ПРОЗРАЧНЫЕ ПЛАШКИ И БЕЙДЖИ SMART ZONE */
+.smart-zone.supply {
+  background: rgba(255, 42, 109, 0.11) !important;
+  border-top: 1px solid rgba(255, 42, 109, 0.45) !important;
+  border-bottom: 1px solid rgba(255, 42, 109, 0.45) !important;
+  box-shadow: none !important;
+}
+.smart-zone.demand {
+  background: rgba(0, 255, 136, 0.10) !important;
+  border-top: 1px solid rgba(0, 255, 136, 0.45) !important;
+  border-bottom: 1px solid rgba(0, 255, 136, 0.45) !important;
+  box-shadow: none !important;
+}
+.smart-zone.supply .zone-tag {
+  background: rgba(255, 0, 85, 0.22) !important;
+  border: 1px solid rgba(255, 80, 120, 0.55) !important;
+  color: rgba(255, 220, 230, 0.92) !important;
+  box-shadow: none !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.9) !important;
+  padding: 0 5px !important;
+  font-size: 10px !important;
+}
+.smart-zone.demand .zone-tag {
+  background: rgba(0, 200, 83, 0.22) !important;
+  border: 1px solid rgba(0, 255, 136, 0.55) !important;
+  color: rgba(210, 255, 230, 0.92) !important;
+  box-shadow: none !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.9) !important;
+  padding: 0 5px !important;
+  font-size: 10px !important;
+}
+
+/* 2. ГРАФИК ВО ВЕСЬ ДИСПЛЕЙ БЕЗ РАМОК И КОМПАКТНЫЙ ВИД НА ТЕЛЕФОНЕ */
 @media (max-width: 950px) {
+  html, body {
+    overflow-x: hidden !important;
+    width: 100% !important;
+  }
+  main {
+    padding: 4px 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  main > section {
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+  }
+  main > section > *:not(.chart-layout) {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
   .chart-layout {
     display: flex !important;
     flex-direction: column !important;
     height: auto !important;
+    width: 100% !important;
+    margin: 6px 0 0 0 !important;
+    padding: 0 !important;
   }
   .chart-layout .chart-wrap,
   .chart-wrap {
     flex: none !important;
     width: 100% !important;
-    height: 380px !important;
-    min-height: 360px !important;
+    height: 62vh !important;
+    min-height: 440px !important;
     display: block !important;
     position: relative !important;
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
   }
   #mainChart {
     width: 100% !important;
-    height: 380px !important;
-    min-height: 360px !important;
+    height: 62vh !important;
+    min-height: 440px !important;
+  }
+  .smart-zone .zone-tag {
+    font-size: 9px !important;
+    padding: 0 4px !important;
+    max-width: 145px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .pivot-label {
+    font-size: 9px !important;
   }
   .watchlist-box {
-    width: 100% !important;
+    width: calc(100% - 16px) !important;
+    margin: 10px 8px 0 8px !important;
     height: auto !important;
     max-height: 240px !important;
-    margin-top: 10px !important;
   }
 }
 </style>
@@ -621,7 +695,7 @@ connect();
 
  function setupCharts(){
   if(!window.LightweightCharts)return;
-  const opts={layout:{background:{color:"#060911"},textColor:"#cfd8e3"},grid:{vertLines:{color:"#131c2e"},horzLines:{color:"#131c2e"}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:38},crosshair:{mode:1},rightPriceScale:{scaleMargins:{top:0.18,bottom:0.22}}};
+  const opts={layout:{background:{color:"#060911"},textColor:"#cfd8e3",fontSize:window.innerWidth<768?10:12},grid:{vertLines:{color:"#131c2e"},horzLines:{color:"#131c2e"}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:(window.innerWidth<768?12:38),barSpacing:(window.innerWidth<768?2.8:6),minBarSpacing:1.5},crosshair:{mode:1},rightPriceScale:{scaleMargins:{top:0.18,bottom:0.22}}};
 
 
 
@@ -934,6 +1008,7 @@ window.drawRoute16 = function (overlay, anchorX, maxW, maxH) {
 
 setInterval(()=>{const ov=document.getElementById("zoneOverlay");if(!ov||typeof mCandles==="undefined"||!mCandles)return;let box=document.getElementById("r16Layer");if(!box){box=document.createElement("div");box.id="r16Layer";box.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:25";ov.parentNode.appendChild(box);}box.innerHTML="";let ax=lastCandleTime?mChart.timeScale().timeToCoordinate(lastCandleTime):null;if(ax===null||!Number.isFinite(ax))ax=ov.clientWidth*0.58;ax=Math.max(80,Math.min(ov.clientWidth-90,ax));window.drawRoute16(box,ax,ov.clientWidth,ov.clientHeight);},600);</script><script src="neon-draw.js"></script><script src="layers-panel.js"></script><script src="route16.js"></script></body>
 </html>
+
 
 
 
