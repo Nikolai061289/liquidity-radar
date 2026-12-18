@@ -739,9 +739,9 @@ connect();
       }
     }, { capture: true });
   })();
-  upperBand=mChart.addAreaSeries({topColor:"rgba(220,53,69,0.25)",bottomColor:"rgba(220,53,69,0.02)",lineColor:"rgba(235,77,92,0.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:false});
-  midBand=mChart.addLineSeries({color:"rgba(255,255,255,0.75)",lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
-  lowerBand=mChart.addAreaSeries({topColor:"rgba(40,167,69,0.02)",bottomColor:"rgba(40,167,69,0.25)",lineColor:"rgba(56,193,114,0.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:false});
+  upperBand=mChart.addAreaSeries({visible:false,topColor:"rgba(220,53,69,0.25)",bottomColor:"rgba(220,53,69,0.02)",lineColor:"rgba(235,77,92,0.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:false});
+  midBand=mChart.addLineSeries({visible:false,color:"rgba(255,255,255,0.75)",lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
+  lowerBand=mChart.addAreaSeries({visible:false,topColor:"rgba(40,167,69,0.02)",bottomColor:"rgba(40,167,69,0.25)",lineColor:"rgba(56,193,114,0.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:false});
   mCandles=mChart.addCandlestickSeries({upColor:"#00ff88",downColor:"#ff2a6d",borderUpColor:"#00ff88",borderDownColor:"#ff2a6d",wickUpColor:"#00ff88",wickDownColor:"#ff2a6d"});
   mChart.timeScale().subscribeVisibleLogicalRangeChange(()=>renderOverlay());
   window.addEventListener("resize",()=>{mChart.applyOptions({width:document.getElementById("mainChart").clientWidth});renderOverlay();});
@@ -757,7 +757,7 @@ connect();
    const pf={type:"price",precision:p,minMove:mm};mCandles.applyOptions({priceFormat:pf});upperBand.applyOptions({priceFormat:pf});midBand.applyOptions({priceFormat:pf});lowerBand.applyOptions({priceFormat:pf});
    mLines.forEach(l=>mCandles.removePriceLine(l));mLines=new Array();
    mCandles.setData(d.candles);
-   if(d.channel){upperBand.setData(d.channel.upper||new Array());midBand.setData(d.channel.mid||new Array());lowerBand.setData(d.channel.lower||new Array());}
+   if(d.channel){upperBand.setData([]);midBand.setData([]);lowerBand.setData([]);}
    currentZones=d.smartZones||new Array();window.mCandles=mCandles;window.mChart=mChart;window.currentZones=currentZones;window.lastClosePrice=lastClosePrice;window.lastCandleTime=lastCandleTime;window.curCoin=curCoin;window.curTf=curTf;currentPivots=d.pivots||new Array();
    const hotPlus=currentZones.find(z=>z.plus&&z.hot);
    if(hotPlus){const key=curCoin+"*"+curTf+"*"+hotPlus.label;if(key!==lastAlertKey){lastAlertKey=key;const isLong=hotPlus.side==="DEMAND";triggerVisualAlert("ТВХ "+curCoin+" ("+curTf+"): "+hotPlus.label+" ("+(isLong?"LONG":"SHORT")+")",isLong);}}
@@ -1008,6 +1008,7 @@ window.drawRoute16 = function (overlay, anchorX, maxW, maxH) {
 
 setInterval(()=>{const ov=document.getElementById("zoneOverlay");if(!ov||typeof mCandles==="undefined"||!mCandles)return;let box=document.getElementById("r16Layer");if(!box){box=document.createElement("div");box.id="r16Layer";box.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:25";ov.parentNode.appendChild(box);}box.innerHTML="";let ax=lastCandleTime?mChart.timeScale().timeToCoordinate(lastCandleTime):null;if(ax===null||!Number.isFinite(ax))ax=ov.clientWidth*0.58;ax=Math.max(80,Math.min(ov.clientWidth-90,ax));window.drawRoute16(box,ax,ov.clientWidth,ov.clientHeight);},600);</script><script src="neon-draw.js"></script><script src="layers-panel.js"></script><script src="route16.js"></script></body>
 </html>
+
 
 
 
