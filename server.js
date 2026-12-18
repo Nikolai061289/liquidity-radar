@@ -244,42 +244,80 @@ app.get("/api/scanner/zones", async (req, res) => {
   try {
     const tf = String(req.query.timeframe || "15m");
     const htf = (tf === "4h" || tf === "1d") ? "1w" : "1d";
-    // Берём монеты из результатов сканера (или базовый топ-список, если сканер ещё не запускали)
     let coins = Object.keys(engine.scanResults || {});
     if (!coins.length) {
-      coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP"];
+      coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "PEPE", "WIF", "AVAX", "TRX", "LTC", "BCH", "UNI", "ATOM", "FIL", "INJ"];
     }
-    coins = coins.slice(0, 35); // Проверяем топ-35 активных монет за один проход
+    coins = [...new Set(coins)].slice(0, 35);
 
     const hits = [];
     for (const coin of coins) {
       try {
         const [data, htfData] = await Promise.all([
-          engine.getCandles(coin, tf, 80),
+          engine.getCandles(coin, tf, 100),
           engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] }))
         ]);
         if (!data.candles || data.candles.length < 20) continue;
 
-        const z = liqZones.analyzeHistoricalZones(data.candles);
-        const pivotSrc = (htfData.candles && htfData.candles.length >= 2) ? htfData.candles : data.candles;
-        const pivots = liqZones.calcPivotLevels(pivotSrc);
-        const zones = liqZones.detectSmartZones(data.candles, {}, pivots, z.volumeNodes);
+        const pools = liqZones.detectLiquidationPools(data.candles);
+        const lastC = data.candles[data.candles.length - 1];
+        const prevC = data.candles[data.candles.length - 2] || lastC;
+        const lastClose = Number(lastC.close);
+        const digits = lastClose < 0.1 ? 5 : lastClose < 1 ? 4 : lastClose < 50 ? 3 : 2;
+        const fmt = v => Number(Number(v).toFixed(digits));
 
-        const lastClose = Number(data.candles[data.candles.length - 1].close);
-        const hotZone = zones.find(zn => zn.plus && (zn.hot || Math.abs((zn.top + zn.bottom) / 2 - lastClose) / lastClose < 0.008));
+        // Ищем пулы EQH LIQ SWEEP (equal === true && side === "SHORT")
+        const eqhPools = pools
+          .filter(p => p.side === "SHORT" && (p.equal || String(p.label || "").includes("EQH")))
+          .sort((a, b) => Math.abs(a.price - lastClose) - Math.abs(b.price - lastClose));
 
-        if (hotZone) {
+        const targetEqh = eqhPools[0];
+        if (!targetEqh) continue;
+
+        const distPct = Math.abs(targetEqh.price - lastClose) / lastClose;
+        const recentHigh = Math.max(Number(lastC.high), Number(prevC.high));
+        const isSweeping = recentHigh >= targetEqh.price * 0.9985;
+
+        // Берём монеты, где EQH LIQ SWEEP в пределах 1.5% от цены или уже идёт прокол
+        if (distPct <= 0.015 || isSweeping) {
+          const z = liqZones.analyzeHistoricalZones(data.candles);
+          const pivotSrc = (htfData.candles && htfData.candles.length >= 2) ? htfData.candles : data.candles;
+          const pivots = liqZones.calcPivotLevels(pivotSrc);
+          const zones = liqZones.detectSmartZones(data.candles, {}, pivots, z.volumeNodes);
+
+          const eqhZone = {
+            side: "SUPPLY",
+            top: targetEqh.price * 1.0015,
+            bottom: targetEqh.price * 0.9985,
+            plus: true,
+            label: targetEqh.label || "⚡ EQH LIQ SWEEP"
+          };
+
+          const plan = liqZones.buildTradePlan(data.candles, [...zones, eqhZone], z.volumeNodes, pivots, pools, eqhZone);
+          const entry = plan ? plan.entry : fmt(targetEqh.price);
+          const sl = plan ? plan.sl : fmt(targetEqh.price * 1.0045);
+          const tp1 = plan ? plan.tp1 : fmt(lastClose * 0.988);
+
           hits.push({
             coin,
             price: lastClose,
-            side: hotZone.side === "DEMAND" ? "LONG" : "SHORT",
-            zoneLabel: hotZone.label,
-            zoneMid: Number(((hotZone.top + hotZone.bottom) / 2).toFixed(lastClose < 1 ? 4 : 2)), plan: liqZones.buildTradePlan(data.candles, zones, z.volumeNodes, pivots, liqZones.detectLiquidationPools(data.candles))
+            side: "SHORT",
+            zoneLabel: (targetEqh.label || "⚡ EQH LIQ SWEEP") + " (" + fmt(targetEqh.price) + ")",
+            zoneMid: fmt(targetEqh.price),
+            distPct: Number((distPct * 100).toFixed(2)),
+            plan: {
+              entry,
+              sl,
+              tp1,
+              triggerState: isSweeping ? "FIRE" : "WAIT",
+              triggerText: isSweeping ? "🎯 СНЯТИЕ EQH СЕЙЧАС!" : ("⏳ До EQH: " + (distPct * 100).toFixed(2) + "%")
+            }
           });
         }
       } catch (e) {}
     }
 
+    hits.sort((a, b) => a.distPct - b.distPct);
     res.json({ timeframe: tf, checked: coins.length, hits });
   } catch (error) {
     res.status(500).json({ error: error.message });
