@@ -302,7 +302,7 @@ async scanExchange(id, exchange, coin = this.selectedCoin) {
   }
 
   async getCandles(coin = this.selectedCoin, timeframe = "15m", limit = 120) {
-    const order = ["binanceusdm", "bybit", "okx", "bitget", "kucoinfutures", "mexc"];
+    const order = ["okx", "kucoinfutures", "mexc", "bitget", "binanceusdm", "bybit"];
     for (const id of order) {
       const exchange = this.exchanges[id];
       if (!exchange || !exchange.has?.fetchOHLCV) continue;
@@ -464,5 +464,6 @@ if (require.main === module) {
     process.exit(0);
   });
 }
+
 
 
