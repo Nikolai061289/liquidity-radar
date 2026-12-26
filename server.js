@@ -207,7 +207,7 @@ app.get("/api/candles", async (req, res) => {
     const htf = (timeframe === "4h" || timeframe === "1d") ? "1w" : "1d";
 
     const [data, htfData] = await Promise.all([
-      engine.getCandles(coin, timeframe, (timeframe === "4h" || timeframe === "1d") ? 900 : (timeframe === "2h" ? 450 : (timeframe === "1h" ? 300 : (timeframe === "15m" ? 200 : 150))),
+      engine.getCandles(coin, timeframe, (timeframe === "4h" || timeframe === "1d") ? 900 : (timeframe === "2h" ? 450 : (timeframe === "1h" ? 300 : (timeframe === "15m" ? 200 : 150)))),
       engine.getCandles(coin, htf, 10).catch(() => ({ candles: [] }))
     ]);
 
