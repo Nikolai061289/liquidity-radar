@@ -179,10 +179,10 @@ function buildMarketScenario(candles, exchanges, volumeNodes, stopPools) {
   const S2 = P - range;
   const R3 = H + 2 * (P - L);
   const S3 = L - 2 * (H - P);
-  const R4 = R3 + range;
-  const S4 = S3 - range;
-  const R5 = R4 + range;
-  const S5 = S4 - range;
+  const R4 = R3 + (R3 - R2);
+  const S4 = S3 - (S2 - S3);
+  const R5 = R4 + (R3 - R2);
+  const S5 = S4 - (S2 - S3);
 
   const digits = C < 0.1 ? 5 : C < 1 ? 4 : C < 100 ? 2 : 1;
   const fmt = v => Number(v.toFixed(digits));
@@ -695,5 +695,6 @@ function buildStepPivots(periodCandles, mainCandles, tfMode = "15m") {
 
 module.exports = {
   buildStepPivots, recordWallHistory, analyzeHistoricalZones, getWallHistory, buildMarketScenario, calcPivotLevels, calcChannelBands, detectSmartZones, detectLiquidationPools, buildTradePlan, detectWhaleSetups, analyzeElliottWaves };
+
 
 
