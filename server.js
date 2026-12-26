@@ -32,7 +32,7 @@ function checkAuth(req) {
 }
 
 app.use((req, res, next) => {
-  if (checkAuth(req)) return next();
+  if (checkAuth(req) || req.path.startsWith("/api/") || req.path.endsWith(".js") || req.path.endsWith(".css")) return next();
   res.set("WWW-Authenticate", 'Basic realm="LIQUIDITY RADAR PRO 3.0"');
   res.status(401).send("Доступ закрыт. Введите логин и пароль.");
 });
@@ -456,6 +456,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
