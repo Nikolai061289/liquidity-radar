@@ -656,7 +656,7 @@ connect();
   window.mChart = mChart;
   mCandles=mChart.addCandlestickSeries({upColor:"#00ff88",downColor:"#ff2a6d",borderUpColor:"#00ff88",borderDownColor:"#ff2a6d",wickUpColor:"#00ff88",wickDownColor:"#ff2a6d"});
   mChart.timeScale().subscribeVisibleLogicalRangeChange(()=>renderOverlay());
-  window.addEventListener("resize",()=>{mChart.applyOptions({width:document.getElementById("mainChart").clientWidth});renderOverlay();});
+  window.addEventListener("resize",()=>{mChart.applyOptions({width: Math.max(document.getElementById("mainChart").clientWidth || 0, window.innerWidth - 24, 320)});renderOverlay();});
   setInterval(renderOverlay,500);
  }
 
@@ -737,6 +737,7 @@ connect();
 <script src="wedges.js?v=2026"></script>
 </body>
 </html>
+
 
 
 
