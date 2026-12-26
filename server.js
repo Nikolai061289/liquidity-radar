@@ -204,7 +204,7 @@ app.get("/api/candles", async (req, res) => {
   try {
     const coin = String(req.query.coin || engine.selectedCoin).toUpperCase();
     const timeframe = String(req.query.timeframe || "15m");
-    const htf = (timeframe === "4h" || timeframe === "1d") ? "1w" : "1d";
+    const htf = ["1h", "2h", "4h", "1d"].includes(typeof timeframe !== "undefined" ? timeframe : tf) ? "1w" : "1d";
 
     const [data, htfData] = await Promise.all([
       engine.getCandles(coin, timeframe, (timeframe === "4h" || timeframe === "1d") ? 900 : (timeframe === "2h" ? 450 : (timeframe === "1h" ? 300 : (timeframe === "15m" ? 200 : 150)))),
@@ -347,7 +347,7 @@ app.get("/api/scanner/wedges", async (req, res) => {
 app.get("/api/scanner/zones", async (req, res) => {
   try {
     const tf = String(req.query.timeframe || "15m");
-    const htf = (tf === "4h" || tf === "1d") ? "1w" : "1d";
+    const htf = ["1h", "2h", "4h", "1d"].includes(typeof timeframe !== "undefined" ? timeframe : tf) ? "1w" : "1d";
     let coins = Object.keys(engine.scanResults || {});
     if (!coins.length) {
       coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
@@ -450,6 +450,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
