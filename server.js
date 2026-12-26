@@ -1,4 +1,4 @@
-const mtfDeep = require("./deep-mtf");
+﻿const mtfDeep = require("./deep-mtf");
 const deepLevels = require("./deep-levels");
 ﻿const liqZones = require("./liq-zones");
 
@@ -9,6 +9,13 @@ const path = require("path");
 const MarketEngine = require("./market-engine");
 
 const app = express();
+
+function withFastTimeout(promise, ms = 3500, fallback = null) {
+  return Promise.race([
+    promise,
+    new Promise(resolve => setTimeout(() => resolve(fallback), ms))
+  ]);
+}
 
 
 
@@ -227,13 +234,13 @@ app.get("/api/candles", async (req, res) => {
     data.pivots = liqZones.calcPivotLevels(pivotSource); data.stepPivots = liqZones.buildStepPivots ? liqZones.buildStepPivots((typeof monthData !== "undefined" && monthData.candles && monthData.candles.length >= 2) ? monthData.candles : pivotSource, data.candles, timeframe) : [];
     data.channel = liqZones.calcChannelBands(data.candles);
     const [c4h, c1d] = await Promise.all([
-      engine.getCandles(coin, "4h", 900).catch(() => ({ candles: [] })),
-      engine.getCandles(coin, "1d", 900).catch(() => ({ candles: [] }))
+      withFastTimeout(engine.getCandles(coin, "4h", 300).catch(() => ({ candles: [] })), 3500, { candles: [] }),
+      withFastTimeout(engine.getCandles(coin, "1d", 300).catch(() => ({ candles: [] })), 3500, { candles: [] })
     ]);
     const lastClosePrice = Number(data.candles[data.candles.length - 1]?.close || 0);
     data.deepLevels = deepLevels.calcDeepHistoricalLevels(c4h.candles, c1d.candles, lastClosePrice);
-    const localSmart = liqZones.detectSmartZones(data.candles, engine.results, data.pivots, z.volumeNodes); const [mtf4h, mtf1d] = await Promise.all([engine.getCandles(coin, "4h", 900).catch(() => ({candles: []})), engine.getCandles(coin, "1d", 900).catch(() => ({candles: []}))]); const curPrice = Number(data.candles[data.candles.length - 1]?.close || 0); data.smartZones = mtfDeep.buildDeepMtfZones(mtf4h.candles, mtf1d.candles, curPrice, localSmart); data.liqPools = timeframe === "1d" ? [] : liqZones.detectLiquidationPools(data.candles, timeframe).slice(0, timeframe === "4h" ? 8 : (timeframe === "2h" ? 9 : (timeframe === "1h" ? 10 : (timeframe === "15m" ? 8 : 6)))); data.whaleSetup = liqZones.detectWhaleSetups(data.candles, engine.results, data.wallHistory, data.smartZones, data.liqPools, data.derivatives); data.tradePlan = liqZones.buildTradePlan(data.candles, data.smartZones, z.volumeNodes, data.pivots, data.liqPools, null, data.whaleSetup);
-    data.derivatives = await getDerivativesMetrics(coin); data.whaleSetup = liqZones.detectWhaleSetups(data.candles, engine.results, data.wallHistory, data.smartZones, data.liqPools, data.derivatives);
+    const localSmart = liqZones.detectSmartZones(data.candles, engine.results, data.pivots, z.volumeNodes); const [mtf4h, mtf1d] = await Promise.all([withFastTimeout(engine.getCandles(coin, "4h", 300).catch(() => ({ candles: [] })), 3500, { candles: [] }), withFastTimeout(engine.getCandles(coin, "1d", 300).catch(() => ({ candles: [] })), 3500, { candles: [] })]); const curPrice = Number(data.candles[data.candles.length - 1]?.close || 0); data.smartZones = mtfDeep.buildDeepMtfZones(mtf4h.candles, mtf1d.candles, curPrice, localSmart); data.liqPools = timeframe === "1d" ? [] : liqZones.detectLiquidationPools(data.candles, timeframe).slice(0, timeframe === "4h" ? 8 : (timeframe === "2h" ? 9 : (timeframe === "1h" ? 10 : (timeframe === "15m" ? 8 : 6)))); data.whaleSetup = liqZones.detectWhaleSetups(data.candles, engine.results, data.wallHistory, data.smartZones, data.liqPools, data.derivatives); data.tradePlan = liqZones.buildTradePlan(data.candles, data.smartZones, z.volumeNodes, data.pivots, data.liqPools, null, data.whaleSetup);
+    data.derivatives = await withFastTimeout(getDerivativesMetrics(coin), 3000, null); data.whaleSetup = liqZones.detectWhaleSetups(data.candles, engine.results, data.wallHistory, data.smartZones, data.liqPools, data.derivatives);
     if (data.tradePlan && data.derivatives && data.derivatives.fundingRate !== null) {
       const f = data.derivatives.fundingRate;
       if ((data.tradePlan.side === "LONG" && f < -0.005) || (data.tradePlan.side === "SHORT" && f > 0.015)) {
@@ -366,7 +373,7 @@ app.get("/api/scanner/zones", async (req, res) => {
         const [data, htfData, spotBook] = await Promise.all([
           engine.getCandles(coin, tf, 120),
           engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] })),
-          _spotAgg.fetchSpotAggregatedBook(coin).catch(() => null)
+          withFastTimeout(_spotAgg.fetchSpotAggregatedBook(coin).catch(() => null), 3000, null)
         ]);
         if (!data.candles || data.candles.length < 20) return;
 
@@ -456,6 +463,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
