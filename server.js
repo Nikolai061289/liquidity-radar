@@ -37,6 +37,12 @@ app.use((req, res, next) => {
   res.status(401).send("Доступ закрыт. Введите логин и пароль.");
 });
 
+app.use((req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  next();
+});
 app.use(express.static(path.join(__dirname, "public")));
 
 function broadcast(data) {
@@ -450,6 +456,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
