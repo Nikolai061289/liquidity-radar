@@ -671,8 +671,8 @@ function buildStepPivots(periodCandles, mainCandles, tfMode = "15m") {
     const R1 = 2 * P - L, S1 = 2 * P - H;
     const R2 = P + range, S2 = P - range;
     const R3 = H + 2 * (P - L), S3 = L - 2 * (H - P);
-    const R4 = R3 + range, S4 = S3 - range;
-    const R5 = R4 + range, S5 = S4 - range;
+    const R4 = R3 + (R3 - R2), S4 = S3 - (S2 - S3);
+    const R5 = R4 + (R3 - R2), S5 = S4 - (S2 - S3);
     const digits = C < 0.1 ? 5 : C < 1 ? 4 : C < 100 ? 2 : 1;
     const fmt = v => Number(v.toFixed(digits));
     const levels = [
@@ -695,6 +695,7 @@ function buildStepPivots(periodCandles, mainCandles, tfMode = "15m") {
 
 module.exports = {
   buildStepPivots, recordWallHistory, analyzeHistoricalZones, getWallHistory, buildMarketScenario, calcPivotLevels, calcChannelBands, detectSmartZones, detectLiquidationPools, buildTradePlan, detectWhaleSetups, analyzeElliottWaves };
+
 
 
 
