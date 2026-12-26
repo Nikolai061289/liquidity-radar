@@ -188,18 +188,14 @@ function buildMarketScenario(candles, exchanges, volumeNodes, stopPools) {
   const fmt = v => Number(v.toFixed(digits));
 
   return [
-    { code: "R5", price: fmt(R5), color: "#5c9ce6" },
-    { code: "R4", price: fmt(R4), color: "#5c9ce6" },
-    { code: "R3", price: fmt(R3), color: "#7aa7e8" },
+            { code: "R3", price: fmt(R3), color: "#7aa7e8" },
     { code: "R2", price: fmt(R2), color: "#f59e0b" },
     { code: "R1", price: fmt(R1), color: "#ef4444" },
     { code: "P",  price: fmt(P),  color: "#ffffff" },
     { code: "S1", price: fmt(S1), color: "#f59e0b" },
     { code: "S2", price: fmt(S2), color: "#84cc16" },
     { code: "S3", price: fmt(S3), color: "#22c55e" },
-    { code: "S4", price: fmt(S4), color: "#16a34a" },
-    { code: "S5", price: fmt(S5), color: "#15803d" }
-  ].filter(x => x.price > 0);
+          ].filter(x => x.price > 0);
 }
 
 function calcChannelBands(candles) {
@@ -374,8 +370,8 @@ function detectSmartZones(candles, exchanges, pivots = [], volumeNodes = []) {
     };
   });
 
-  const supply = finalZones.filter(z => z.side === "SUPPLY").sort((a, b) => a.bottom - b.bottom).slice(0, 4);
-  const demand = finalZones.filter(z => z.side === "DEMAND").sort((a, b) => b.top - a.top).slice(0, 4);
+  const supply = finalZones.filter(z => z.side === "SUPPLY" && (z.plus || z.hot)).sort((a, b) => a.bottom - b.bottom).slice(0, 4);
+  const demand = finalZones.filter(z => z.side === "DEMAND" && (z.plus || z.hot)).sort((a, b) => b.top - a.top).slice(0, 4);
   return [...supply, ...demand];
 }
 
@@ -652,5 +648,43 @@ function analyzeElliottWaves() {
   return { pivots: [], fibLevels: [], direction: "NONE", summary: "" };
 }
 
-module.exports = { recordWallHistory, analyzeHistoricalZones, getWallHistory, buildMarketScenario, calcPivotLevels, calcChannelBands, detectSmartZones, detectLiquidationPools, buildTradePlan, detectWhaleSetups, analyzeElliottWaves };
+
+function buildStepPivots(periodCandles, mainCandles, tfMode = "15m") {
+  if (!Array.isArray(periodCandles) || periodCandles.length < 2 || !Array.isArray(mainCandles) || !mainCandles.length) return [];
+  const firstMainT = Number(mainCandles[0].time);
+  const lastMainT = Number(mainCandles[mainCandles.length - 1].time);
+  const segments = [];
+  const startIdx = Math.max(1, periodCandles.length - 3);
+  for (let i = startIdx; i < periodCandles.length; i++) {
+    const prev = periodCandles[i - 1], curr = periodCandles[i], next = periodCandles[i + 1];
+    const tStart = Math.max(firstMainT, Number(curr.time));
+    const tEnd = next ? Number(next.time) : (lastMainT + 86400 * 30);
+    if (tEnd <= firstMainT) continue;
+    const H = Number(prev.high), L = Number(prev.low), C = Number(prev.close);
+    const range = H - L;
+    if (range <= 0) continue;
+    const P = (H + L + C) / 3;
+    const R1 = 2 * P - L, S1 = 2 * P - H;
+    const R2 = P + range, S2 = P - range;
+    const R3 = H + 2 * (P - L), S3 = L - 2 * (H - P);
+    const R4 = R3 + range, S4 = S3 - range;
+    const R5 = R4 + range, S5 = S4 - range;
+    const digits = C < 0.1 ? 5 : C < 1 ? 4 : C < 100 ? 2 : 1;
+    const fmt = v => Number(v.toFixed(digits));
+    const levels = [
+                  { code: "R3", price: fmt(R3), color: "#60a5fa" },
+      { code: "R2", price: fmt(R2), color: "#fb923c" },
+      { code: "R1", price: fmt(R1), color: "#ef4444" },
+      { code: "P",  price: fmt(P),  color: "#ffffff" },
+      { code: "S1", price: fmt(S1), color: "#facc15" },
+      { code: "S2", price: fmt(S2), color: "#4ade80" },
+      { code: "S3", price: fmt(S3), color: "#38bdf8" },
+                ].filter(x => x.price > 0);
+    segments.push({ tStart, tEnd, isCurrent: i === periodCandles.length - 1, levels });
+  }
+  return segments;
+}
+
+module.exports = {
+  buildStepPivots, recordWallHistory, analyzeHistoricalZones, getWallHistory, buildMarketScenario, calcPivotLevels, calcChannelBands, detectSmartZones, detectLiquidationPools, buildTradePlan, detectWhaleSetups, analyzeElliottWaves };
 

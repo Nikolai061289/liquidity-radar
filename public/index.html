@@ -83,123 +83,7 @@ select,button{
 
 .zone-box.spot-zone{border:2px solid #00f5d4 !important;box-shadow:0 0 14px rgba(0,245,212,0.45), inset 0 0 10px rgba(0,245,212,0.2) !important;}
 .zone-box.spot-liq-combo{border:2px solid #ffd166 !important;box-shadow:0 0 18px rgba(255,209,102,0.6), inset 0 0 12px rgba(0,245,212,0.3) !important;}
-</style><style id="mobile-chart-fix">
-/* 1. ПРОЗРАЧНЫЕ ПЛАШКИ И БЕЙДЖИ SMART ZONE */
-.smart-zone.supply {
-  background: rgba(255, 42, 109, 0.11) !important;
-  border-top: 1px solid rgba(255, 42, 109, 0.45) !important;
-  border-bottom: 1px solid rgba(255, 42, 109, 0.45) !important;
-  box-shadow: none !important;
-}
-.smart-zone.demand {
-  background: rgba(0, 255, 136, 0.10) !important;
-  border-top: 1px solid rgba(0, 255, 136, 0.45) !important;
-  border-bottom: 1px solid rgba(0, 255, 136, 0.45) !important;
-  box-shadow: none !important;
-}
-.smart-zone.supply .zone-tag {
-  background: rgba(255, 0, 85, 0.22) !important;
-  border: 1px solid rgba(255, 80, 120, 0.55) !important;
-  color: rgba(255, 220, 230, 0.92) !important;
-  box-shadow: none !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.9) !important;
-  padding: 0 5px !important;
-  font-size: 10px !important;
-}
-.smart-zone.demand .zone-tag {
-  background: rgba(0, 200, 83, 0.22) !important;
-  border: 1px solid rgba(0, 255, 136, 0.55) !important;
-  color: rgba(210, 255, 230, 0.92) !important;
-  box-shadow: none !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.9) !important;
-  padding: 0 5px !important;
-  font-size: 10px !important;
-}
-
-/* 2. ГРАФИК ВО ВЕСЬ ДИСПЛЕЙ БЕЗ РАМОК И КОМПАКТНЫЙ ВИД НА ТЕЛЕФОНЕ */
-@media (max-width: 950px) {
-  html, body {
-    overflow-x: hidden !important;
-    width: 100% !important;
-  }
-  main {
-    padding: 4px 0 !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    margin: 0 !important;
-  }
-  main > section {
-    border-radius: 0 !important;
-    border-left: none !important;
-    border-right: none !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    width: 100% !important;
-  }
-  main > section > *:not(.chart-layout) {
-    padding-left: 8px !important;
-    padding-right: 8px !important;
-  }
-  .chart-layout {
-    display: flex !important;
-    flex-direction: column !important;
-    height: auto !important;
-    width: 100% !important;
-    margin: 6px 0 0 0 !important;
-    padding: 0 !important;
-  }
-  .chart-layout .chart-wrap,
-  .chart-wrap {
-    flex: none !important;
-    width: 100% !important;
-    height: 62vh !important;
-    min-height: 440px !important;
-    display: block !important;
-    position: relative !important;
-    border-radius: 0 !important;
-    border-left: none !important;
-    border-right: none !important;
-    box-shadow: none !important;
-  }
-  #mainChart {
-    width: 100% !important;
-    height: 62vh !important;
-    min-height: 440px !important;
-  }
-  .smart-zone .zone-tag {
-    font-size: 9px !important;
-    padding: 0 4px !important;
-    max-width: 145px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-  .pivot-label {
-    font-size: 9px !important;
-  }
-  .watchlist-box {
-    width: calc(100% - 16px) !important;
-    margin: 10px 8px 0 8px !important;
-    height: auto !important;
-    max-height: 240px !important;
-  }
-}
-</style>
-<script>
-window.addEventListener("load", function() {
-  setTimeout(function() {
-    var mc = document.getElementById("mainChart");
-    if (mc && typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(function() {
-        window.dispatchEvent(new Event("resize"));
-      }).observe(mc);
-    }
-    window.dispatchEvent(new Event("resize"));
-  }, 500);
-});
-</script>
-</head>
+</style></head>
 <body>
 
 <header>
@@ -260,7 +144,8 @@ window.addEventListener("load", function() {
   </table>
 </section>
 
- <div id="alertBanner" class="alert-banner"><span id="alertText">Сигнал: Smart Zone +</span><button id="closeAlertBtn" style="padding:4px 10px">OK</button></div><section><h3>Маршрут ликвидности <span id="scenarioBias" class="status" style="float:right">ОЖИДАНИЕ...</span></h3><div class="route-box"><div class="route-step green" id="step1">1. СНАЧАЛА: —</div><div class="route-step yellow" id="step2">2. ПОТОМ: —</div><p class="muted" id="scenarioSummary" style="margin:6px 0 0 0">Загрузка...</p><div id="tradePlanBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #293747;font-size:14px;font-weight:bold;color:#00f5d4">Расчёт ТВХ / SL / TP1...</div><div id="derivBox" style="margin-top:6px;font-size:12px;color:#7ae0ff">Funding Rate & Open Interest: загрузка...</div><div id="whaleBox" style="margin-top:8px;padding:8px 10px;background:#0d182b;border:1px solid #2b4c7e;border-radius:6px;font-size:13px">🐋 <b>Сетапы китов:</b> анализ стаканов 12 бирж...</div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Smart Zones & Pivot Liquidity Map (<span id="activeCoinTitle">BTC</span>)</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="spotModeBtn" style="border-color:#ffd166;color:#ffd166;font-weight:bold">Режим: ГИБРИД (Фьюч+Спот)</button><button id="soundToggle" style="border-color:#00f5d4;color:#00f5d4">Звук: ВКЛ</button><button id="testSound" style="padding:6px 10px;font-size:12px">Тест звука</button><div id="tfGroup" style="display:flex;gap:6px"><button class="tf-btn" data-tf="5m">5m</button><button class="tf-btn active" data-tf="15m">15m</button><button class="tf-btn" data-tf="1h">1h</button><button class="tf-btn" data-tf="4h">4h</button><button class="tf-btn" data-tf="1d">1d</button></div></div></div><div class="chart-layout"><div class="chart-wrap"><div id="mainChart"></div><div id="zoneOverlay"></div><div id="candleCountdown">00:00</div></div><div id="watchlistBox" class="watchlist-box"><div class="wl-head"><span>📋 Мои монеты</span><button id="clearWlBtn" style="padding:2px 6px;font-size:10px">Очистить</button></div><div id="wlList" class="wl-list"></div></div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Умный поиск ТВХ — Монеты в зоне EQH LIQ SWEEP</h3><button id="scanSmartZones" style="background:#00c853;border-color:#00ff88;font-weight:bold">Найти монеты в EQH LIQ SWEEP</button></div><p id="zoneScanStatus" class="muted" style="margin:8px 0">Нажмите кнопку, чтобы найти монеты рядом с полкой EQH LIQ SWEEP</p><table><thead><tr><th>Монета</th><th>Сигнал ТВХ</th><th>Текущая цена</th><th>ТВХ (Вход)</th><th>Стоп-лосс</th><th>Тейк-профит 1</th><th>График</th></tr></thead><tbody id="zoneHitsBody"><tr><td colspan="5">Ожидание проверки зон...</td></tr></tbody></table></section>
+ <div id="alertBanner" class="alert-banner"><span id="alertText">Сигнал: Smart Zone +</span><button id="closeAlertBtn" style="padding:4px 10px">OK</button></div><section><h3>Маршрут ликвидности <span id="scenarioBias" class="status" style="float:right">ОЖИДАНИЕ...</span></h3><div class="route-box"><div class="route-step green" id="step1">1. СНАЧАЛА: —</div><div class="route-step yellow" id="step2">2. ПОТОМ: —</div><p class="muted" id="scenarioSummary" style="margin:6px 0 0 0">Загрузка...</p><div id="tradePlanBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #293747;font-size:14px;font-weight:bold;color:#00f5d4">Расчёт ТВХ / SL / TP1...</div><div id="derivBox" style="margin-top:6px;font-size:12px;color:#7ae0ff">Funding Rate & Open Interest: загрузка...</div><div id="whaleBox" style="margin-top:8px;padding:8px 10px;background:#0d182b;border:1px solid #2b4c7e;border-radius:6px;font-size:13px">🐋 <b>Сетапы китов:</b> анализ стаканов 12 бирж...</div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Smart Zones & Pivot Liquidity Map (<span id="activeCoinTitle">BTC</span>)</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="soundToggle" style="border-color:#00f5d4;color:#00f5d4">Звук: ВКЛ</button><button id="testSound" style="padding:6px 10px;font-size:12px">Тест звука</button><div id="tfGroup" style="display:flex;gap:6px"><button class="tf-btn" data-tf="5m">5m</button><button class="tf-btn active" data-tf="15m">15m</button><button class="tf-btn" data-tf="1h">1h</button>
+    <button class="tf-btn" data-tf="2h">2ч</button><button class="tf-btn" data-tf="4h">4h</button><button class="tf-btn" data-tf="1d">1d</button></div></div></div><div class="chart-layout"><div class="chart-wrap"><div id="mainChart"></div><div id="zoneOverlay"></div><div id="candleCountdown">00:00</div></div><div id="watchlistBox" class="watchlist-box"><div class="wl-head"><span>📋 Мои монеты</span><button id="clearWlBtn" style="padding:2px 6px;font-size:10px">Очистить</button></div><div id="wlList" class="wl-list"></div></div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Умный поиск ТВХ — Монеты в Smart Zone +</h3><button id="scanSmartZones" style="background:#00c853;border-color:#00ff88;font-weight:bold">Найти монеты в Smart Zone +</button></div><p id="zoneScanStatus" class="muted" style="margin:8px 0">Нажмите кнопку, чтобы проверить монеты на касание Smart Zone +</p><table><thead><tr><th>Монета</th><th>Сигнал ТВХ</th><th>Текущая цена</th><th>ТВХ (Вход)</th><th>Стоп-лосс</th><th>Тейк-профит 1</th><th>График</th></tr></thead><tbody id="zoneHitsBody"><tr><td colspan="5">Ожидание проверки зон...</td></tr></tbody></table></section>
 <div class="cards">
   <div class="card">
    <small>Средняя цена бирж</small>
@@ -562,7 +447,7 @@ connect();
 <script>
 (function(){
  let curCoin="BTC",curTf="15m",mChart,mCandles,upperBand,midBand,lowerBand;
- let mLines=new Array(),currentZones=new Array(),currentPivots=new Array(),lastCandleTime=null;
+ let mLines=new Array(),currentZones=new Array(),currentPivots=new Array(),currentStepPivots=new Array(),lastCandleTime=null;
  let soundEnabled=true,lastAlertKey="",spotOnlyMode=false;
   document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest?ev.target.closest("#spotModeBtn"):null;if(!b)return;spotOnlyMode=!spotOnlyMode;b.textContent=spotOnlyMode?"Режим: ТОЛЬКО СПОТ + ЛИКВ":"Режим: ГИБРИД (Фьюч+Спот)";b.style.background=spotOnlyMode?"rgba(255,209,102,0.18)":"transparent";if(typeof renderOverlay==="function")renderOverlay();});
 
@@ -666,7 +551,7 @@ connect();
   anchorX=Math.max(80,Math.min(maxW-90,anchorX));
 
   for(const z of currentZones){
-   if(spotOnlyMode && !z.hasStrongSpot && !z.isSpotLiqCombo) continue;
+   if(spotOnlyMode && !z.hasStrongSpot && !z.isSpotLiqCombo) continue; const isMtf = /\b(4H|1D)\b/.test(z.label||""); if(window.mtfOnlyMode && !isMtf) continue; const zStr = Number(z.strength || (z.hot ? 90 : (z.plus ? 80 : 50))); if(window.strong80Mode !== false && zStr < 80) continue;
    const yTop=mCandles.priceToCoordinate(z.top),yBot=mCandles.priceToCoordinate(z.bottom);
    if(yTop===null||yBot===null)continue;
    const top=Math.max(0,Math.min(yTop,yBot)),height=Math.max(12,Math.abs(yBot-yTop));
@@ -681,7 +566,33 @@ connect();
    box.appendChild(tag);overlay.appendChild(box);
   }
 
-  if(window.drawRoute16)window.drawRoute16(overlay,anchorX,maxW,maxH);if(window.redrawNeonDraw)window.redrawNeonDraw();window.mCandles=mCandles;window.mChart=mChart;window.currentZones=currentZones;window.lastClosePrice=lastClosePrice;window.lastCandleTime=lastCandleTime;window.curCoin=curCoin;window.curTf=curTf;if(window.drawRoute16)window.drawRoute16(overlay,anchorX,maxW,maxH);for(const pv of currentPivots){
+  
+  if(!window.hideStepPivots && currentStepPivots.length){
+    for(const seg of currentStepPivots){
+      const x1=mChart.timeScale().timeToCoordinate(Number(seg.tStart));
+      const x2raw=mChart.timeScale().timeToCoordinate(Number(seg.tEnd));
+      const left=x1===null?0:Math.max(0,x1);
+      const right=x2raw===null?maxW:Math.min(maxW,x2raw);
+      if(right<=left+8)continue;
+      for(const lv of (seg.levels||[])){
+        const y=mCandles.priceToCoordinate(Number(lv.price));
+        if(y===null||y<5||y>maxH-5)continue;
+        const isGold = seg.isCurrent && (currentZones || []).some(z => {
+          const zMid = (Number(z.top) + Number(z.bottom)) / 2;
+          return zMid > 0 && Math.abs(zMid - Number(lv.price)) / zMid <= 0.0085;
+        });
+        const line=document.createElement("div");
+        line.style.cssText="position:absolute;left:"+left+"px;width:"+(right-left)+"px;top:"+y+"px;height:"+(isGold?"2px":(lv.code==="P"?"1.5px":"1px"))+";background:"+(isGold?"#ffd60a":lv.color)+";opacity:"+(seg.isCurrent?(isGold?"1":"0.82"):"0.42")+";box-shadow:"+(isGold?"0 0 8px rgba(255,214,10,0.85)":"none")+";pointer-events:none;";
+        const lbl=document.createElement("span");
+        lbl.textContent=(isGold?"★ GOLD ":"")+lv.code+" ("+lv.price+")";
+        lbl.style.cssText="position:absolute;left:6px;top:-13px;font-size:10px;font-weight:bold;color:"+lv.color+";text-shadow:0 1px 2px #000;white-space:nowrap;";
+        line.appendChild(lbl);
+        overlay.appendChild(line);
+      }
+    }
+  }
+  
+  if(window.hideStepPivots || !currentStepPivots.length) for(const pv of currentPivots){
    const y=mCandles.priceToCoordinate(pv.price);
    if(y===null||y<8||y>maxH-8)continue;
    const lbl=document.createElement("div");lbl.className="pivot-label";
@@ -695,7 +606,7 @@ connect();
 
  function setupCharts(){
   if(!window.LightweightCharts)return;
-  const opts={layout:{background:{color:"#060911"},textColor:"#cfd8e3",fontSize:window.innerWidth<768?10:12},grid:{vertLines:{color:"#131c2e"},horzLines:{color:"#131c2e"}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:(window.innerWidth<768?12:38),barSpacing:(window.innerWidth<768?2.8:6),minBarSpacing:1.5},crosshair:{mode:1},rightPriceScale:{scaleMargins:{top:0.18,bottom:0.22}}};
+  const opts={layout:{background:{color:"#060911"},textColor:"#cfd8e3"},grid:{vertLines:{color:"#131c2e"},horzLines:{color:"#131c2e"}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:38},crosshair:{mode:1},rightPriceScale:{scaleMargins:{top:0.18,bottom:0.22}}};
 
 
 
@@ -739,9 +650,10 @@ connect();
       }
     }, { capture: true });
   })();
-  upperBand=mChart.addAreaSeries({visible:false,topColor:"rgba(220,53,69,0.25)",bottomColor:"rgba(220,53,69,0.02)",lineColor:"rgba(235,77,92,0.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:false});
-  midBand=mChart.addLineSeries({visible:false,color:"rgba(255,255,255,0.75)",lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
-  lowerBand=mChart.addAreaSeries({visible:false,topColor:"rgba(40,167,69,0.02)",bottomColor:"rgba(40,167,69,0.25)",lineColor:"rgba(56,193,114,0.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:false});
+  upperBand=mChart.addAreaSeries({topColor:"rgba(220,53,69,0.25)",bottomColor:"rgba(220,53,69,0.02)",lineColor:"rgba(235,77,92,0.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:false});
+  midBand=mChart.addLineSeries({color:"rgba(255,255,255,0.75)",lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
+  lowerBand=mChart.addAreaSeries({topColor:"rgba(40,167,69,0.02)",bottomColor:"rgba(40,167,69,0.25)",lineColor:"rgba(56,193,114,0.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:false});
+  window.mChart = mChart;
   mCandles=mChart.addCandlestickSeries({upColor:"#00ff88",downColor:"#ff2a6d",borderUpColor:"#00ff88",borderDownColor:"#ff2a6d",wickUpColor:"#00ff88",wickDownColor:"#ff2a6d"});
   mChart.timeScale().subscribeVisibleLogicalRangeChange(()=>renderOverlay());
   window.addEventListener("resize",()=>{mChart.applyOptions({width:document.getElementById("mainChart").clientWidth});renderOverlay();});
@@ -757,8 +669,8 @@ connect();
    const pf={type:"price",precision:p,minMove:mm};mCandles.applyOptions({priceFormat:pf});upperBand.applyOptions({priceFormat:pf});midBand.applyOptions({priceFormat:pf});lowerBand.applyOptions({priceFormat:pf});
    mLines.forEach(l=>mCandles.removePriceLine(l));mLines=new Array();
    mCandles.setData(d.candles);
-   if(d.channel){upperBand.setData([]);midBand.setData([]);lowerBand.setData([]);}
-   currentZones=d.smartZones||new Array();window.mCandles=mCandles;window.mChart=mChart;window.currentZones=currentZones;window.lastClosePrice=lastClosePrice;window.lastCandleTime=lastCandleTime;window.curCoin=curCoin;window.curTf=curTf;currentPivots=d.pivots||new Array();
+   if(false && d.channel){upperBand.setData(d.channel.upper||new Array());midBand.setData(d.channel.mid||new Array());lowerBand.setData(d.channel.lower||new Array());}
+   currentZones=d.smartZones||new Array();currentPivots=d.pivots||new Array();currentStepPivots=d.stepPivots||new Array();
    const hotPlus=currentZones.find(z=>z.plus&&z.hot);
    if(hotPlus){const key=curCoin+"*"+curTf+"*"+hotPlus.label;if(key!==lastAlertKey){lastAlertKey=key;const isLong=hotPlus.side==="DEMAND";triggerVisualAlert("ТВХ "+curCoin+" ("+curTf+"): "+hotPlus.label+" ("+(isLong?"LONG":"SHORT")+")",isLong);}}
    currentZones.filter(z=>z.plus).forEach(z=>{const midPrice=Number(((z.top+z.bottom)/2).toFixed(p));mLines.push(mCandles.createPriceLine({price:midPrice,color:"rgba(0,0,0,0)",lineWidth:1,lineStyle:0,axisLabelVisible:true,title:""}));});
@@ -777,14 +689,14 @@ connect();
   try{
    const r=await fetch("/api/scanner/zones?timeframe="+encodeURIComponent(curTf));
    const d=await r.json(),hits=d.hits||new Array();
-   statusEl.textContent="Проверено монет: "+(d.checked||0)+" • Найдено монет у EQH LIQ SWEEP: "+hits.length;
+   statusEl.textContent="Проверено монет: "+(d.checked||0)+" • Найдено ТВХ в Smart Zone +: "+hits.length;
    tbody.replaceChildren();
-   if(!hits.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="Сейчас монет рядом с EQH LIQ SWEEP на "+curTf+" нет.";tr.appendChild(td);tbody.appendChild(tr);return;}
+   if(!hits.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="Сейчас монет в Smart Zone + на "+curTf+" нет.";tr.appendChild(td);tbody.appendChild(tr);return;}
    playAlertSound(true);
    for(const h of hits){
     const tr=document.createElement("tr"),isLong=h.side==="LONG";
     const td1=document.createElement("td");td1.style.fontWeight="bold";td1.textContent=h.coin;
-    const td2=document.createElement("td");const sp=document.createElement("span");sp.className="hit-badge "+(isLong?"hit-long":"hit-short");sp.textContent=h.side+" • "+h.zoneLabel;td2.appendChild(sp);
+    const td2=document.createElement("td");const sp=document.createElement("span");sp.className="hit-badge "+(isLong?"hit-long":"hit-short");if(h.isGold){tr.style.background="rgba(255,214,10,0.08)";sp.style.borderColor="#ffd60a";sp.style.boxShadow="0 0 10px rgba(255,214,10,0.45)";}sp.textContent=(h.isGold?("★ GOLD "+(h.goldPivot||"")+" • "):"")+h.side+" • "+h.zoneLabel;td2.appendChild(sp);
     const td3=document.createElement("td");td3.textContent=h.price;
     const pObj=h.plan||{entry:h.zoneMid,sl:"—",tp1:"—"};const td4=document.createElement("td");td4.style.fontWeight="bold";td4.innerHTML=pObj.entry+(pObj.triggerText?'<div style="font-size:10px;color:'+(pObj.triggerState==="FIRE"?"#00ff88":(pObj.triggerState==="BLOCK"?"#ff9f1c":"#ffd60a"))+'">'+pObj.triggerText+'</div>':"");const td5=document.createElement("td");td5.style.color="#ff2a6d";td5.textContent=pObj.sl;const td6=document.createElement("td");td6.style.color="#00ff88";td6.style.fontWeight="bold";td6.textContent=pObj.tp1;const td7=document.createElement("td");const b=document.createElement("button");b.textContent="Открыть";b.onclick=()=>{switchCoin(h.coin);window.scrollTo({top:0,behavior:"smooth"});};td7.appendChild(b);tr.append(td1,td2,td3,td4,td5,td6,td7);tbody.appendChild(tr);
    }
@@ -820,196 +732,11 @@ connect();
 
 
 </script>
-<script src="/tactical-analyst.js"></script>
-<script id="neon-zones-patch">
-window.getNeonZoneStyle = function(side, strength) {
-  const s = Math.max(10, Math.min(100, Number(strength) || 50));
-  const ratio = s / 100;
-  if (side === "SUPPLY" || side === "SHORT" || side === "SELL") {
-    // От нежно-розового до насыщенного ярко-красного с неоновой подсветкой
-    const r = Math.round(255);
-    const g = Math.round(165 * (1 - ratio));
-    const b = Math.round(190 * (1 - ratio));
-    const alpha = (0.18 + ratio * 0.42).toFixed(2);
-    const glow = s >= 65 ? "0 0 " + Math.round(6 + ratio * 12) + "px rgba(255, 23, 68, 0.85)" : "none";
-    return {
-      fill: "rgba(" + r + "," + g + "," + b + "," + alpha + ")",
-      border: "rgba(255, " + Math.round(80*(1-ratio)) + ", " + Math.round(110*(1-ratio)) + ", " + (0.55 + ratio*0.45).toFixed(2) + ")",
-      glow: glow,
-      lineWidth: s >= 75 ? 2 : 1
-    };
-  } else {
-    // От бледно-мятного до ярко-зелёного с подсветкой
-    const r = Math.round(140 * (1 - ratio));
-    const g = Math.round(230 + 25 * ratio);
-    const b = Math.round(180 * (1 - ratio * 0.5));
-    const alpha = (0.18 + ratio * 0.42).toFixed(2);
-    const glow = s >= 65 ? "0 0 " + Math.round(6 + ratio * 12) + "px rgba(0, 230, 118, 0.85)" : "none";
-    return {
-      fill: "rgba(" + r + "," + g + "," + b + "," + alpha + ")",
-      border: "rgba(" + r + ", 255, " + b + ", " + (0.55 + ratio*0.45).toFixed(2) + ")",
-      glow: glow,
-      lineWidth: s >= 75 ? 2 : 1
-    };
-  }
-};
-window.clampZoneThickness = function(top, bottom) {
-  const mid = (Number(top) + Number(bottom)) / 2;
-  const maxHalf = mid * 0.0012; // Жёсткий потолок толщины зоны: 0.24% от цены
-  const half = Math.min(Math.abs(top - bottom) / 2, maxHalf);
-  return { top: mid + half, bottom: mid - half, mid: mid };
-};
-</script>
-
-<script>﻿window.__showRoute16 = true;
-window.__lockedRoutes = {};
-
-(function initRouteBtns() {
-  const testBtn = document.getElementById("testSound");
-  if (testBtn && !document.getElementById("routeToggleBtn")) {
-    const tBtn = document.createElement("button");
-    tBtn.id = "routeToggleBtn";
-    tBtn.textContent = "Маршрут 1-6: ВКЛ";
-    tBtn.style.cssText = "border-color:#00f5d4;color:#00f5d4;font-weight:bold";
-
-    const rBtn = document.createElement("button");
-    rBtn.id = "routeResetBtn";
-    rBtn.title = "Пересчитать маршрут 1-6";
-    rBtn.textContent = "↻";
-    rBtn.style.cssText = "padding:6px 8px;border-color:#7ae0ff;color:#7ae0ff";
-
-    testBtn.parentNode.insertBefore(tBtn, testBtn);
-    testBtn.parentNode.insertBefore(rBtn, testBtn);
-  }
-})();
-
-document.addEventListener("click", (e) => {
-  if (e.target && e.target.id === "routeToggleBtn") {
-    window.__showRoute16 = !window.__showRoute16;
-    e.target.textContent = "Маршрут 1-6: " + (window.__showRoute16 ? "ВКЛ" : "ВЫКЛ");
-    e.target.style.opacity = window.__showRoute16 ? "1" : "0.55";
-    if (typeof renderOverlay === "function") renderOverlay();
-  }
-  if (e.target && e.target.id === "routeResetBtn") {
-    if (typeof curCoin !== "undefined" && typeof curTf !== "undefined") {
-      delete window.__lockedRoutes[curCoin + "_" + curTf];
-    }
-    if (typeof renderOverlay === "function") renderOverlay();
-  }
-});
-
-function buildSeq16(price, zones) {
-  const up = zones
-    .filter((z) => (z.top + z.bottom) / 2 > price)
-    .sort((a, b) => a.top + a.bottom - (b.top + b.bottom));
-  const dn = zones
-    .filter((z) => (z.top + z.bottom) / 2 < price)
-    .sort((a, b) => b.top + b.bottom - (a.top + a.bottom));
-
-  const bUp = up.length && (!dn.length || (up[0].strength || 50) >= (dn[0].strength || 50));
-  const seq = [];
-  const add = (z, dir) => {
-    if (z) seq.push({ p: (z.top + z.bottom) / 2, dir, hit: false });
-  };
-
-  if (bUp) {
-    add(up[0], "UP");
-    if ((up[0]?.strength || 50) < 82) add(up[1], "UP");
-    add(dn[0], "DN");
-    if ((up[0]?.strength || 50) >= 82) add(up[1], "UP");
-    add(up[2], "UP");
-    add(dn[1], "DN");
-    add(up[3], "UP");
-  } else {
-    add(dn[0], "DN");
-    if ((dn[0]?.strength || 50) < 82) add(dn[1], "DN");
-    add(up[0], "UP");
-    if ((dn[0]?.strength || 50) >= 82) add(dn[1], "DN");
-    add(dn[2], "DN");
-    add(up[1], "UP");
-    add(dn[3], "DN");
-  }
-  return seq.slice(0, 6);
-}
-
-window.drawRoute16 = function (overlay, anchorX, maxW, maxH) {
-  if (!window.__showRoute16 || typeof mCandles === "undefined" || !mCandles || !lastClosePrice || !Array.isArray(currentZones) || !currentZones.length) return;
-
-  const key = curCoin + "_" + curTf;
-  let rt = window.__lockedRoutes[key];
-
-  // Обновляем маршрут ТОЛЬКО если его ещё нет или пройден полный круг 1 -> 6
-  if (!rt || !rt.pts.length || rt.pts.every((x) => x.hit)) {
-    rt = { sp: lastClosePrice, pts: buildSeq16(lastClosePrice, currentZones) };
-    window.__lockedRoutes[key] = rt;
-  }
-
-  const nextIdx = rt.pts.findIndex((x) => !x.hit);
-  if (nextIdx !== -1) {
-    const target = rt.pts[nextIdx];
-    if (Math.abs(lastClosePrice - target.p) / target.p <= 0.002) {
-      target.hit = true;
-      if (rt.pts.every((x) => x.hit)) {
-        rt = { sp: lastClosePrice, pts: buildSeq16(lastClosePrice, currentZones) };
-        window.__lockedRoutes[key] = rt;
-      }
-    }
-  }
-
-  const startY = mCandles.priceToCoordinate(rt.sp);
-  if (startY === null) return;
-
-  const availW = Math.max(120, maxW - anchorX - 95);
-  const stepX = Math.min(40, availW / (rt.pts.length + 1));
-  let prevX = anchorX;
-  let prevY = startY;
-  const activeStep = rt.pts.findIndex((x) => !x.hit);
-
-  const frag = document.createDocumentFragment();
-
-  rt.pts.forEach((pt, idx) => {
-    const y = mCandles.priceToCoordinate(pt.p);
-    if (y === null || y < 12 || y > maxH - 12) return;
-    const x = anchorX + stepX * (idx + 1);
-    const col = pt.hit ? "#00ff88" : pt.dir === "UP" ? "#00f5d4" : "#ff6b6b";
-
-    // Лёгкая линия через CSS-transform (в 10 раз быстрее SVG)
-    const dx = x - prevX;
-    const dy = y - prevY;
-    const len = Math.hypot(dx, dy);
-    const ang = Math.atan2(dy, dx) * (180 / Math.PI);
-
-    const ln = document.createElement("div");
-    ln.style.cssText =
-      "position:absolute;left:" + prevX + "px;top:" + prevY + "px;" +
-      "width:" + len + "px;height:0;border-top:1.5px " + (pt.hit ? "solid " : "dashed ") + col + ";" +
-      "transform-origin:0 0;transform:rotate(" + ang + "deg);pointer-events:none;z-index:18;opacity:0.85;";
-    frag.appendChild(ln);
-
-    const badge = document.createElement("div");
-    badge.textContent = pt.hit ? "✓" : String(idx + 1);
-    const isAct = idx === activeStep;
-    badge.style.cssText =
-      "position:absolute;left:" + (x - 10) + "px;top:" + (y - 10) + "px;" +
-      "width:20px;height:20px;border-radius:50%;" +
-      "background:" + (pt.hit ? "#00c853" : "#091322") + ";" +
-      "border:2px solid " + col + ";color:#fff;font-size:11px;font-weight:bold;" +
-      "display:flex;align-items:center;justify-content:center;" +
-      (isAct ? "box-shadow:0 0 10px " + col + ";transform:scale(1.15);" : "") +
-      "pointer-events:none;z-index:20;";
-    frag.appendChild(badge);
-
-    prevX = x;
-    prevY = y;
-  });
-
-  overlay.appendChild(frag);
-};
-
-setInterval(()=>{const ov=document.getElementById("zoneOverlay");if(!ov||typeof mCandles==="undefined"||!mCandles)return;let box=document.getElementById("r16Layer");if(!box){box=document.createElement("div");box.id="r16Layer";box.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:25";ov.parentNode.appendChild(box);}box.innerHTML="";let ax=lastCandleTime?mChart.timeScale().timeToCoordinate(lastCandleTime):null;if(ax===null||!Number.isFinite(ax))ax=ov.clientWidth*0.58;ax=Math.max(80,Math.min(ov.clientWidth-90,ax));window.drawRoute16(box,ax,ov.clientWidth,ov.clientHeight);},600);</script><script src="neon-draw.js"></script><script src="layers-panel.js"></script><script src="route16.js"></script></body>
+<script src="/tactical-analyst.js"></script><script src="layers-panel.js"></script>
+<script src="neon-draw.js"></script>
+<script src="wedges.js"></script>
+</body>
 </html>
-
-
 
 
 

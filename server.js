@@ -1,4 +1,4 @@
-const mtfDeep = require("./deep-mtf");
+﻿const mtfDeep = require("./deep-mtf");
 const deepLevels = require("./deep-levels");
 ﻿const liqZones = require("./liq-zones");
 
@@ -207,7 +207,7 @@ app.get("/api/candles", async (req, res) => {
     const htf = (timeframe === "4h" || timeframe === "1d") ? "1w" : "1d";
 
     const [data, htfData] = await Promise.all([
-      engine.getCandles(coin, timeframe, 120),
+      engine.getCandles(coin, timeframe, (timeframe === "4h" || timeframe === "1d") ? 900 : (timeframe === "2h" ? 450 : (timeframe === "1h" ? 300 : (timeframe === "15m" ? 200 : 150))),
       engine.getCandles(coin, htf, 10).catch(() => ({ candles: [] }))
     ]);
 
@@ -218,15 +218,15 @@ app.get("/api/candles", async (req, res) => {
     data.scenario = liqZones.buildMarketScenario(data.candles, engine.results, z.volumeNodes, z.stopPools);
 
     const pivotSource = (htfData.candles && htfData.candles.length >= 2) ? htfData.candles : data.candles;
-    data.pivots = liqZones.calcPivotLevels(pivotSource);
+    data.pivots = liqZones.calcPivotLevels(pivotSource); data.stepPivots = liqZones.buildStepPivots ? liqZones.buildStepPivots((typeof monthData !== "undefined" && monthData.candles && monthData.candles.length >= 2) ? monthData.candles : pivotSource, data.candles, timeframe) : [];
     data.channel = liqZones.calcChannelBands(data.candles);
     const [c4h, c1d] = await Promise.all([
-      engine.getCandles(coin, "4h", 300).catch(() => ({ candles: [] })),
-      engine.getCandles(coin, "1d", 365).catch(() => ({ candles: [] }))
+      engine.getCandles(coin, "4h", 900).catch(() => ({ candles: [] })),
+      engine.getCandles(coin, "1d", 900).catch(() => ({ candles: [] }))
     ]);
     const lastClosePrice = Number(data.candles[data.candles.length - 1]?.close || 0);
     data.deepLevels = deepLevels.calcDeepHistoricalLevels(c4h.candles, c1d.candles, lastClosePrice);
-    const localSmart = liqZones.detectSmartZones(data.candles, engine.results, data.pivots, z.volumeNodes); const [mtf4h, mtf1d] = await Promise.all([engine.getCandles(coin, "4h", 300).catch(() => ({candles: []})), engine.getCandles(coin, "1d", 365).catch(() => ({candles: []}))]); const curPrice = Number(data.candles[data.candles.length - 1]?.close || 0); data.smartZones = mtfDeep.buildDeepMtfZones(mtf4h.candles, mtf1d.candles, curPrice, localSmart); data.liqPools = liqZones.detectLiquidationPools(data.candles); data.whaleSetup = liqZones.detectWhaleSetups(data.candles, engine.results, data.wallHistory, data.smartZones, data.liqPools, data.derivatives); data.tradePlan = liqZones.buildTradePlan(data.candles, data.smartZones, z.volumeNodes, data.pivots, data.liqPools, null, data.whaleSetup);
+    const localSmart = liqZones.detectSmartZones(data.candles, engine.results, data.pivots, z.volumeNodes); const [mtf4h, mtf1d] = await Promise.all([engine.getCandles(coin, "4h", 900).catch(() => ({candles: []})), engine.getCandles(coin, "1d", 900).catch(() => ({candles: []}))]); const curPrice = Number(data.candles[data.candles.length - 1]?.close || 0); data.smartZones = mtfDeep.buildDeepMtfZones(mtf4h.candles, mtf1d.candles, curPrice, localSmart); data.liqPools = timeframe === "1d" ? [] : liqZones.detectLiquidationPools(data.candles, timeframe).slice(0, timeframe === "4h" ? 8 : (timeframe === "2h" ? 9 : (timeframe === "1h" ? 10 : (timeframe === "15m" ? 8 : 6)))); data.whaleSetup = liqZones.detectWhaleSetups(data.candles, engine.results, data.wallHistory, data.smartZones, data.liqPools, data.derivatives); data.tradePlan = liqZones.buildTradePlan(data.candles, data.smartZones, z.volumeNodes, data.pivots, data.liqPools, null, data.whaleSetup);
     data.derivatives = await getDerivativesMetrics(coin); data.whaleSetup = liqZones.detectWhaleSetups(data.candles, engine.results, data.wallHistory, data.smartZones, data.liqPools, data.derivatives);
     if (data.tradePlan && data.derivatives && data.derivatives.fundingRate !== null) {
       const f = data.derivatives.fundingRate;
@@ -240,84 +240,168 @@ app.get("/api/candles", async (req, res) => {
   }
 });
 
+
+app.get("/api/scanner/wedges", async (req, res) => {
+  try {
+    const tf = String(req.query.timeframe || "15m");
+    let coins = Object.keys(engine.scanResults || {});
+    if (!coins.length) {
+      coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
+    }
+    coins = coins.slice(0, 40);
+
+    function findWedgeServer(candles) {
+      const win = candles.slice(-45);
+      const n = win.length;
+      if (n < 20) return null;
+      const highs = [], lows = [];
+      for (let i = 2; i < n - 1; i++) {
+        const h = Number(win[i].high), l = Number(win[i].low);
+        if (h >= Number(win[i-1].high) && h >= Number(win[i-2].high) && h > Number(win[i+1].high)) highs.push({ idx: i, price: h });
+        if (l <= Number(win[i-1].low) && l <= Number(win[i-2].low) && l < Number(win[i+1].low)) lows.push({ idx: i, price: l });
+      }
+      if (highs.length < 2 || lows.length < 2) return null;
+
+      let best = null, bestScore = -1;
+      for (let a = 0; a < highs.length - 1; a++) {
+        for (let b = a + 1; b < highs.length; b++) {
+          const h1 = highs[a], h2 = highs[b];
+          if (h2.idx - h1.idx < 6) continue;
+          const slopeH = (h2.price - h1.price) / (h2.idx - h1.idx);
+          for (let c = 0; c < lows.length - 1; c++) {
+            for (let d = c + 1; d < lows.length; d++) {
+              const l1 = lows[c], l2 = lows[d];
+              if (l2.idx - l1.idx < 6) continue;
+              const slopeL = (l2.price - l1.price) / (l2.idx - l1.idx);
+              const startIdx = Math.min(h1.idx, l1.idx), endIdx = n - 1;
+              if (endIdx - startIdx < 10) continue;
+
+              const upStart = h1.price + slopeH * (startIdx - h1.idx);
+              const loStart = l1.price + slopeL * (startIdx - l1.idx);
+              const upEnd = h1.price + slopeH * (endIdx - h1.idx);
+              const loEnd = l1.price + slopeL * (endIdx - l1.idx);
+              const spreadStart = upStart - loStart, spreadEnd = upEnd - loEnd;
+
+              if (spreadStart <= 0 || spreadEnd <= spreadStart * 0.05 || spreadEnd > spreadStart * 0.75) continue;
+
+              let violations = 0, touches = 0;
+              const tol = spreadStart * 0.06;
+              for (let k = startIdx; k <= endIdx; k++) {
+                const uVal = h1.price + slopeH * (k - h1.idx);
+                const lVal = l1.price + slopeL * (k - l1.idx);
+                const ch = Number(win[k].high), cl = Number(win[k].low);
+                if (ch > uVal + tol || cl < lVal - tol) violations++;
+                if (Math.abs(ch - uVal) <= tol || Math.abs(cl - lVal) <= tol) touches++;
+              }
+              if (violations > 2 || touches < 4) continue;
+
+              const compression = Math.round((1 - (spreadEnd / spreadStart)) * 100);
+              const score = touches * 10 + compression * 0.3 - violations * 15;
+              if (score > bestScore) {
+                bestScore = score;
+                const avgSlope = (slopeH + slopeL) / 2;
+                const dir = avgSlope > 0 ? "SHORT" : "LONG";
+                const label = avgSlope > 0 ? ("📐 Клин ↑ (сжатие " + compression + "%)") : ("📐 Клин ↓ (сжатие " + compression + "%)");
+                best = { dir, label, upEnd, loEnd, touches, compression };
+              }
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    const hits = [];
+    const checkCoin = async (coin) => {
+      try {
+        const data = await engine.getCandles(coin, tf, 90);
+        if (!data || !data.candles || data.candles.length < 25) return;
+        const w = findWedgeServer(data.candles);
+        if (!w) return;
+        const lastClose = Number(data.candles[data.candles.length - 1].close);
+        const prec = lastClose < 1 ? 4 : 2;
+        hits.push({
+          coin,
+          side: w.dir,
+          zoneLabel: w.label,
+          price: lastClose.toFixed(prec),
+          upBound: w.upEnd.toFixed(prec),
+          loBound: w.loEnd.toFixed(prec),
+          touches: w.touches,
+          compression: w.compression
+        });
+      } catch (e) {}
+    };
+
+    for (let i = 0; i < coins.length; i += 6) {
+      await Promise.all(coins.slice(i, i + 6).map(checkCoin));
+    }
+
+    hits.sort((a, b) => b.compression - a.compression);
+    res.json({ checked: coins.length, hits });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get("/api/scanner/zones", async (req, res) => {
   try {
     const tf = String(req.query.timeframe || "15m");
     const htf = (tf === "4h" || tf === "1d") ? "1w" : "1d";
     let coins = Object.keys(engine.scanResults || {});
     if (!coins.length) {
-      coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "PEPE", "WIF", "AVAX", "TRX", "LTC", "BCH", "UNI", "ATOM", "FIL", "INJ"];
+      coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
     }
-    coins = [...new Set(coins)].slice(0, 35);
+    coins = coins.slice(0, 35);
 
     const hits = [];
-    for (const coin of coins) {
+    const checkCoin = async (coin) => {
       try {
-        const [data, htfData] = await Promise.all([
-          engine.getCandles(coin, tf, 100),
-          engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] }))
+        const [data, htfData, spotBook] = await Promise.all([
+          engine.getCandles(coin, tf, 120),
+          engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] })),
+          _spotAgg.fetchSpotAggregatedBook(coin).catch(() => null)
         ]);
-        if (!data.candles || data.candles.length < 20) continue;
+        if (!data.candles || data.candles.length < 20) return;
 
-        const pools = liqZones.detectLiquidationPools(data.candles);
-        const lastC = data.candles[data.candles.length - 1];
-        const prevC = data.candles[data.candles.length - 2] || lastC;
-        const lastClose = Number(lastC.close);
-        const digits = lastClose < 0.1 ? 5 : lastClose < 1 ? 4 : lastClose < 50 ? 3 : 2;
-        const fmt = v => Number(Number(v).toFixed(digits));
-
-        // Ищем пулы EQH LIQ SWEEP (equal === true && side === "SHORT")
-        const eqhPools = pools
-          .filter(p => p.side === "SHORT" && (p.equal || String(p.label || "").includes("EQH")))
-          .sort((a, b) => Math.abs(a.price - lastClose) - Math.abs(b.price - lastClose));
-
-        const targetEqh = eqhPools[0];
-        if (!targetEqh) continue;
-
-        const distPct = Math.abs(targetEqh.price - lastClose) / lastClose;
-        const recentHigh = Math.max(Number(lastC.high), Number(prevC.high));
-        const isSweeping = recentHigh >= targetEqh.price * 0.9985;
-
-        // Берём монеты, где EQH LIQ SWEEP в пределах 1.5% от цены или уже идёт прокол
-        if (distPct <= 0.015 || isSweeping) {
-          const z = liqZones.analyzeHistoricalZones(data.candles);
-          const pivotSrc = (htfData.candles && htfData.candles.length >= 2) ? htfData.candles : data.candles;
-          const pivots = liqZones.calcPivotLevels(pivotSrc);
-          const zones = liqZones.detectSmartZones(data.candles, {}, pivots, z.volumeNodes);
-
-          const eqhZone = {
-            side: "SUPPLY",
-            top: targetEqh.price * 1.0015,
-            bottom: targetEqh.price * 0.9985,
-            plus: true,
-            label: targetEqh.label || "⚡ EQH LIQ SWEEP"
-          };
-
-          const plan = liqZones.buildTradePlan(data.candles, [...zones, eqhZone], z.volumeNodes, pivots, pools, eqhZone);
-          const entry = plan ? plan.entry : fmt(targetEqh.price);
-          const sl = plan ? plan.sl : fmt(targetEqh.price * 1.0045);
-          const tp1 = plan ? plan.tp1 : fmt(lastClose * 0.988);
-
-          hits.push({
-            coin,
-            price: lastClose,
-            side: "SHORT",
-            zoneLabel: (targetEqh.label || "⚡ EQH LIQ SWEEP") + " (" + fmt(targetEqh.price) + ")",
-            zoneMid: fmt(targetEqh.price),
-            distPct: Number((distPct * 100).toFixed(2)),
-            plan: {
-              entry,
-              sl,
-              tp1,
-              triggerState: isSweeping ? "FIRE" : "WAIT",
-              triggerText: isSweeping ? "🎯 СНЯТИЕ EQH СЕЙЧАС!" : ("⏳ До EQH: " + (distPct * 100).toFixed(2) + "%")
-            }
-          });
+        const lastClose = Number(data.candles[data.candles.length - 1].close);
+        const z = liqZones.analyzeHistoricalZones(data.candles);
+        const pivotSrc = (htfData.candles && htfData.candles.length >= 2) ? htfData.candles : data.candles;
+        const pivots = liqZones.calcPivotLevels(pivotSrc);
+        const pools = liqZones.detectLiquidationPools(data.candles, tf);
+        let zones = liqZones.detectSmartZones(data.candles, {}, pivots, z.volumeNodes);
+        if (spotBook) {
+          zones = _spotAgg.enrichZonesWithSpotAndLiq(zones, pools, spotBook, lastClose);
         }
+
+        const hotZone = zones.find(zn => (zn.plus || zn.hasStrongSpot) && Math.abs((zn.top + zn.bottom) / 2 - lastClose) / lastClose < 0.012);
+        if (!hotZone) return;
+
+        const zMid = (Number(hotZone.top) + Number(hotZone.bottom)) / 2;
+        const matchedPivot = pivots.find(pv => Math.abs(Number(pv.price) - zMid) / zMid <= 0.0085);
+        const isGold = Boolean(matchedPivot);
+
+        hits.push({
+          coin,
+          price: lastClose,
+          side: hotZone.side === "DEMAND" ? "LONG" : "SHORT",
+          zoneLabel: hotZone.label,
+          isGold,
+          goldPivot: matchedPivot ? matchedPivot.code : null,
+          zoneMid: Number(zMid.toFixed(lastClose < 0.1 ? 5 : (lastClose < 1 ? 4 : 2))),
+          plan: liqZones.buildTradePlan(data.candles, zones, z.volumeNodes, pivots, pools, hotZone)
+        });
       } catch (e) {}
+    };
+
+    // Проверяем пакетами по 5 монет параллельно для высокой скорости
+    for (let i = 0; i < coins.length; i += 5) {
+      await Promise.all(coins.slice(i, i + 5).map(c => checkCoin(c)));
     }
 
-    hits.sort((a, b) => a.distPct - b.distPct);
+    // Золотые пивоты (★ GOLD) всегда на самом верху списка
+    hits.sort((a, b) => (Number(b.isGold) - Number(a.isGold)));
+
     res.json({ timeframe: tf, checked: coins.length, hits });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -366,4 +450,6 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
+
 

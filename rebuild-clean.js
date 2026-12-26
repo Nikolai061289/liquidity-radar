@@ -41,12 +41,12 @@ const headCss = `<script src="/charts.js"></script><style>.chart-wrap{position:r
 </style></head>`;
 html = html.replace("</head>", headCss);
 
-const sec = '<div id="alertBanner" class="alert-banner"><span id="alertText">Сигнал: Smart Zone +</span><button id="closeAlertBtn" style="padding:4px 10px">OK</button></div><section><h3>Маршрут ликвидности <span id="scenarioBias" class="status" style="float:right">ОЖИДАНИЕ...</span></h3><div class="route-box"><div class="route-step green" id="step1">1. СНАЧАЛА: —</div><div class="route-step yellow" id="step2">2. ПОТОМ: —</div><p class="muted" id="scenarioSummary" style="margin:6px 0 0 0">Загрузка...</p><div id="tradePlanBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #293747;font-size:14px;font-weight:bold;color:#00f5d4">Расчёт ТВХ / SL / TP1...</div><div id="derivBox" style="margin-top:6px;font-size:12px;color:#7ae0ff">Funding Rate & Open Interest: загрузка...</div><div id="whaleBox" style="margin-top:8px;padding:8px 10px;background:#0d182b;border:1px solid #2b4c7e;border-radius:6px;font-size:13px">🐋 <b>Сетапы китов:</b> анализ стаканов 12 бирж...</div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Smart Zones & Pivot Liquidity Map (<span id="activeCoinTitle">BTC</span>)</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="spotModeBtn" style="border-color:#ffd166;color:#ffd166;font-weight:bold">Режим: ГИБРИД (Фьюч+Спот)</button><button id="soundToggle" style="border-color:#00f5d4;color:#00f5d4">Звук: ВКЛ</button><button id="testSound" style="padding:6px 10px;font-size:12px">Тест звука</button><div id="tfGroup" style="display:flex;gap:6px"><button class="tf-btn" data-tf="5m">5m</button><button class="tf-btn active" data-tf="15m">15m</button><button class="tf-btn" data-tf="1h">1h</button><button class="tf-btn" data-tf="4h">4h</button><button class="tf-btn" data-tf="1d">1d</button></div></div></div><div class="chart-layout"><div class="chart-wrap"><div id="mainChart"></div><div id="zoneOverlay"></div><div id="candleCountdown">00:00</div></div><div id="watchlistBox" class="watchlist-box"><div class="wl-head"><span>📋 Мои монеты</span><button id="clearWlBtn" style="padding:2px 6px;font-size:10px">Очистить</button></div><div id="wlList" class="wl-list"></div></div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Умный поиск ТВХ — Монеты в Smart Zone +</h3><button id="scanSmartZones" style="background:#00c853;border-color:#00ff88;font-weight:bold">Найти монеты в Smart Zone +</button></div><p id="zoneScanStatus" class="muted" style="margin:8px 0">Нажмите кнопку, чтобы проверить монеты на касание Smart Zone +</p><table><thead><tr><th>Монета</th><th>Сигнал ТВХ</th><th>Текущая цена</th><th>ТВХ (Вход)</th><th>Стоп-лосс</th><th>Тейк-профит 1</th><th>График</th></tr></thead><tbody id="zoneHitsBody"><tr><td colspan="5">Ожидание проверки зон...</td></tr></tbody></table></section>';
+const sec = '<div id="alertBanner" class="alert-banner"><span id="alertText">Сигнал: Smart Zone +</span><button id="closeAlertBtn" style="padding:4px 10px">OK</button></div><section><h3>Маршрут ликвидности <span id="scenarioBias" class="status" style="float:right">ОЖИДАНИЕ...</span></h3><div class="route-box"><div class="route-step green" id="step1">1. СНАЧАЛА: —</div><div class="route-step yellow" id="step2">2. ПОТОМ: —</div><p class="muted" id="scenarioSummary" style="margin:6px 0 0 0">Загрузка...</p><div id="tradePlanBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #293747;font-size:14px;font-weight:bold;color:#00f5d4">Расчёт ТВХ / SL / TP1...</div><div id="derivBox" style="margin-top:6px;font-size:12px;color:#7ae0ff">Funding Rate & Open Interest: загрузка...</div><div id="whaleBox" style="margin-top:8px;padding:8px 10px;background:#0d182b;border:1px solid #2b4c7e;border-radius:6px;font-size:13px">🐋 <b>Сетапы китов:</b> анализ стаканов 12 бирж...</div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Smart Zones & Pivot Liquidity Map (<span id="activeCoinTitle">BTC</span>)</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="soundToggle" style="border-color:#00f5d4;color:#00f5d4">Звук: ВКЛ</button><button id="testSound" style="padding:6px 10px;font-size:12px">Тест звука</button><div id="tfGroup" style="display:flex;gap:6px"><button class="tf-btn" data-tf="5m">5m</button><button class="tf-btn active" data-tf="15m">15m</button><button class="tf-btn" data-tf="1h">1h</button><button class="tf-btn" data-tf="4h">4h</button><button class="tf-btn" data-tf="1d">1d</button></div></div></div><div class="chart-layout"><div class="chart-wrap"><div id="mainChart"></div><div id="zoneOverlay"></div><div id="candleCountdown">00:00</div></div><div id="watchlistBox" class="watchlist-box"><div class="wl-head"><span>📋 Мои монеты</span><button id="clearWlBtn" style="padding:2px 6px;font-size:10px">Очистить</button></div><div id="wlList" class="wl-list"></div></div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Умный поиск ТВХ — Монеты в Smart Zone +</h3><button id="scanSmartZones" style="background:#00c853;border-color:#00ff88;font-weight:bold">Найти монеты в Smart Zone +</button></div><p id="zoneScanStatus" class="muted" style="margin:8px 0">Нажмите кнопку, чтобы проверить монеты на касание Smart Zone +</p><table><thead><tr><th>Монета</th><th>Сигнал ТВХ</th><th>Текущая цена</th><th>ТВХ (Вход)</th><th>Стоп-лосс</th><th>Тейк-профит 1</th><th>График</th></tr></thead><tbody id="zoneHitsBody"><tr><td colspan="5">Ожидание проверки зон...</td></tr></tbody></table></section>';
 html = html.replace('<div class="cards">', sec + '\n<div class="cards">');
 const js = `<script>
 (function(){
  let curCoin="BTC",curTf="15m",mChart,mCandles,upperBand,midBand,lowerBand;
- let mLines=new Array(),currentZones=new Array(),currentPivots=new Array(),lastCandleTime=null;
+ let mLines=new Array(),currentZones=new Array(),currentPivots=new Array(),currentStepPivots=new Array(),lastCandleTime=null;
  let soundEnabled=true,lastAlertKey="",spotOnlyMode=false;
   document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest?ev.target.closest("#spotModeBtn"):null;if(!b)return;spotOnlyMode=!spotOnlyMode;b.textContent=spotOnlyMode?"Режим: ТОЛЬКО СПОТ + ЛИКВ":"Режим: ГИБРИД (Фьюч+Спот)";b.style.background=spotOnlyMode?"rgba(255,209,102,0.18)":"transparent";if(typeof renderOverlay==="function")renderOverlay();});
 
@@ -150,7 +150,7 @@ const js = `<script>
   anchorX=Math.max(80,Math.min(maxW-90,anchorX));
 
   for(const z of currentZones){
-   if(spotOnlyMode && !z.hasStrongSpot && !z.isSpotLiqCombo) continue;
+   if(spotOnlyMode && !z.hasStrongSpot && !z.isSpotLiqCombo) continue; const isMtf = /\b(4H|1D)\b/.test(z.label||""); if(window.mtfOnlyMode && !isMtf) continue; const zStr = Number(z.strength || (z.hot ? 90 : (z.plus ? 80 : 50))); if(window.strong80Mode !== false && zStr < 80) continue;
    const yTop=mCandles.priceToCoordinate(z.top),yBot=mCandles.priceToCoordinate(z.bottom);
    if(yTop===null||yBot===null)continue;
    const top=Math.max(0,Math.min(yTop,yBot)),height=Math.max(12,Math.abs(yBot-yTop));
@@ -165,7 +165,33 @@ const js = `<script>
    box.appendChild(tag);overlay.appendChild(box);
   }
 
-  for(const pv of currentPivots){
+  
+  if(!window.hideStepPivots && currentStepPivots.length){
+    for(const seg of currentStepPivots){
+      const x1=mChart.timeScale().timeToCoordinate(Number(seg.tStart));
+      const x2raw=mChart.timeScale().timeToCoordinate(Number(seg.tEnd));
+      const left=x1===null?0:Math.max(0,x1);
+      const right=x2raw===null?maxW:Math.min(maxW,x2raw);
+      if(right<=left+8)continue;
+      for(const lv of (seg.levels||[])){
+        const y=mCandles.priceToCoordinate(Number(lv.price));
+        if(y===null||y<5||y>maxH-5)continue;
+        const isGold = seg.isCurrent && (currentZones || []).some(z => {
+          const zMid = (Number(z.top) + Number(z.bottom)) / 2;
+          return zMid > 0 && Math.abs(zMid - Number(lv.price)) / zMid <= 0.0085;
+        });
+        const line=document.createElement("div");
+        line.style.cssText="position:absolute;left:"+left+"px;width:"+(right-left)+"px;top:"+y+"px;height:"+(isGold?"2px":(lv.code==="P"?"1.5px":"1px"))+";background:"+(isGold?"#ffd60a":lv.color)+";opacity:"+(seg.isCurrent?(isGold?"1":"0.82"):"0.42")+";box-shadow:"+(isGold?"0 0 8px rgba(255,214,10,0.85)":"none")+";pointer-events:none;";
+        const lbl=document.createElement("span");
+        lbl.textContent=(isGold?"★ GOLD ":"")+lv.code+" ("+lv.price+")";
+        lbl.style.cssText="position:absolute;left:6px;top:-13px;font-size:10px;font-weight:bold;color:"+lv.color+";text-shadow:0 1px 2px #000;white-space:nowrap;";
+        line.appendChild(lbl);
+        overlay.appendChild(line);
+      }
+    }
+  }
+  
+  if(window.hideStepPivots || !currentStepPivots.length) for(const pv of currentPivots){
    const y=mCandles.priceToCoordinate(pv.price);
    if(y===null||y<8||y>maxH-8)continue;
    const lbl=document.createElement("div");lbl.className="pivot-label";
@@ -241,8 +267,8 @@ const js = `<script>
    const pf={type:"price",precision:p,minMove:mm};mCandles.applyOptions({priceFormat:pf});upperBand.applyOptions({priceFormat:pf});midBand.applyOptions({priceFormat:pf});lowerBand.applyOptions({priceFormat:pf});
    mLines.forEach(l=>mCandles.removePriceLine(l));mLines=new Array();
    mCandles.setData(d.candles);
-   if(d.channel){upperBand.setData(d.channel.upper||new Array());midBand.setData(d.channel.mid||new Array());lowerBand.setData(d.channel.lower||new Array());}
-   currentZones=d.smartZones||new Array();currentPivots=d.pivots||new Array();
+   if(false && d.channel){upperBand.setData(d.channel.upper||new Array());midBand.setData(d.channel.mid||new Array());lowerBand.setData(d.channel.lower||new Array());}
+   currentZones=d.smartZones||new Array();currentPivots=d.pivots||new Array();currentStepPivots=d.stepPivots||new Array();
    const hotPlus=currentZones.find(z=>z.plus&&z.hot);
    if(hotPlus){const key=curCoin+"*"+curTf+"*"+hotPlus.label;if(key!==lastAlertKey){lastAlertKey=key;const isLong=hotPlus.side==="DEMAND";triggerVisualAlert("ТВХ "+curCoin+" ("+curTf+"): "+hotPlus.label+" ("+(isLong?"LONG":"SHORT")+")",isLong);}}
    currentZones.filter(z=>z.plus).forEach(z=>{const midPrice=Number(((z.top+z.bottom)/2).toFixed(p));mLines.push(mCandles.createPriceLine({price:midPrice,color:"rgba(0,0,0,0)",lineWidth:1,lineStyle:0,axisLabelVisible:true,title:""}));});
@@ -268,7 +294,7 @@ const js = `<script>
    for(const h of hits){
     const tr=document.createElement("tr"),isLong=h.side==="LONG";
     const td1=document.createElement("td");td1.style.fontWeight="bold";td1.textContent=h.coin;
-    const td2=document.createElement("td");const sp=document.createElement("span");sp.className="hit-badge "+(isLong?"hit-long":"hit-short");sp.textContent=h.side+" • "+h.zoneLabel;td2.appendChild(sp);
+    const td2=document.createElement("td");const sp=document.createElement("span");sp.className="hit-badge "+(isLong?"hit-long":"hit-short");if(h.isGold){tr.style.background="rgba(255,214,10,0.08)";sp.style.borderColor="#ffd60a";sp.style.boxShadow="0 0 10px rgba(255,214,10,0.45)";}sp.textContent=(h.isGold?("★ GOLD "+(h.goldPivot||"")+" • "):"")+h.side+" • "+h.zoneLabel;td2.appendChild(sp);
     const td3=document.createElement("td");td3.textContent=h.price;
     const pObj=h.plan||{entry:h.zoneMid,sl:"—",tp1:"—"};const td4=document.createElement("td");td4.style.fontWeight="bold";td4.innerHTML=pObj.entry+(pObj.triggerText?'<div style="font-size:10px;color:'+(pObj.triggerState==="FIRE"?"#00ff88":(pObj.triggerState==="BLOCK"?"#ff9f1c":"#ffd60a"))+'">'+pObj.triggerText+'</div>':"");const td5=document.createElement("td");td5.style.color="#ff2a6d";td5.textContent=pObj.sl;const td6=document.createElement("td");td6.style.color="#00ff88";td6.style.fontWeight="bold";td6.textContent=pObj.tp1;const td7=document.createElement("td");const b=document.createElement("button");b.textContent="Открыть";b.onclick=()=>{switchCoin(h.coin);window.scrollTo({top:0,behavior:"smooth"});};td7.appendChild(b);tr.append(td1,td2,td3,td4,td5,td6,td7);tbody.appendChild(tr);
    }

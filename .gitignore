@@ -3,3 +3,7 @@ nodejs/
 _backup*
 *.zip
 *.txt
+
+project_overview.txt
+*.bak*
+nodejs/
