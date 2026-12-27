@@ -48,7 +48,7 @@ select,button{
  .cards{grid-template-columns:repeat(4,1fr)}
 }
 </style>
-<script src="/charts.js?v=2035"></script>
+<script src="/charts.js?v=2061"></script>
 <style>.chart-wrap{position:relative;width:100%;height: window.innerWidth <= 768 ? 480 : 540px;border-radius:8px;overflow:hidden;border:1px solid #293747;margin-top:8px;background:#060911}#mainChart{width:100%;height:100%}#candleCountdown{position:absolute;right:4px;width:62px;background:#1e2b3a;color:#ffd60a;border:1px solid #ffd60a;border-radius:3px;font-size:11px;font-weight:bold;text-align:center;padding:1px 0;z-index:10;pointer-events:none;display:none;font-family:monospace}#zoneOverlay{position:absolute;top:0;left:0;right:68px;bottom:26px;pointer-events:none;overflow:hidden;z-index:5}.smart-zone{position:absolute;right:0;border-top:1px solid;border-bottom:1px solid;display:flex;align-items:center;justify-content:center}.smart-zone.supply{background:rgba(255, 42, 109, 0.34);border-color:rgba(235,77,92,0.8)}.smart-zone.demand{background:rgba(0, 255, 136, 0.32);border-color:rgba(56,193,114,0.8)}.zone-tag{font-size:11px;font-weight:bold;padding:1px 8px;border-radius:4px;color:#fff;white-space:nowrap}.smart-zone.supply .zone-tag{background:#ff0055}.smart-zone.demand .zone-tag{background:#00c853}.pivot-label{position:absolute;transform:translate(-105%,-50%);font-size:11px;font-weight:bold;white-space:nowrap;text-shadow:0 1px 3px #000}.pivot-tick{position:absolute;width:10px;height:2px;transform:translateY(-50%)}.route-box{background:#101924;border-left:4px solid #00f5d4;padding:12px 15px;border-radius:6px;margin-top:8px}.route-step{font-size:15px;font-weight:bold;margin:4px 0}.yellow{color:#ffd60a}.tf-btn.active{background:#00f5d4;color:#0b1119;font-weight:bold}.hit-badge{padding:3px 8px;border-radius:5px;font-weight:bold;font-size:12px;display:inline-block}.hit-long{background:rgba(40,167,69,0.25);color:#00ff88;border:1px solid #00ff88}.hit-short{background:rgba(220,53,69,0.25);color:#ff2a6d;border:1px solid #ff2a6d}.alert-banner{background:#1d2d3e;border:1px solid #ffd60a;color:#ffd60a;padding:10px 14px;border-radius:8px;margin-top:10px;display:none;justify-content:space-between;align-items:center;font-weight:bold}
   /* NEON_THEME_ACTIVE */
   body{background:radial-gradient(circle at top,#0d1629 0%,#05080f 100%) !important;color:#f0f6ff !important}
@@ -698,7 +698,56 @@ connect();
    mLines.forEach(l=>mCandles.removePriceLine(l));mLines=new Array();
    mCandles.setData(d.candles);
    if(false && d.channel){upperBand.setData(d.channel.upper||new Array());midBand.setData(d.channel.mid||new Array());lowerBand.setData(d.channel.lower||new Array());}
-   currentZones=d.smartZones||new Array();currentPivots=d.pivots||new Array();currentStepPivots=d.stepPivots||new Array();
+   currentZones=d.smartZones||new Array();
+   window._weeklyPivotsCache=window._weeklyPivotsCache||{};
+   if(["1h","2h","4h","1d"].includes(curTf)&&(d.pivots||[]).length){
+     window._weeklyPivotsCache[curCoin]={pivots:d.pivots||[],stepPivots:d.stepPivots||[]};
+   }
+   if(window.pivotBaseMode==="1W"&&["5m","15m"].includes(curTf)){
+     if(window._weeklyPivotsCache[curCoin]){
+       currentPivots=window._weeklyPivotsCache[curCoin].pivots;
+       currentStepPivots=window._weeklyPivotsCache[curCoin].stepPivots;
+     }else{
+       currentPivots=d.pivots||new Array();currentStepPivots=d.stepPivots||new Array();
+       const _tCoin=curCoin;
+       fetch("/api/candles?symbol="+encodeURIComponent(_tCoin)+"&tf=1h").then(r=>r.json()).then(wd=>{
+         if(wd&&Array.isArray(wd.pivots)&&wd.pivots.length){
+           window._weeklyPivotsCache[_tCoin]={pivots:wd.pivots,stepPivots:wd.stepPivots||[]};
+           if(curCoin===_tCoin&&window.pivotBaseMode==="1W"&&["5m","15m"].includes(curTf)){
+             currentPivots=wd.pivots;currentStepPivots=wd.stepPivots||[];
+             if(typeof renderOverlay==="function")renderOverlay();
+           }
+         }
+       }).catch(()=>{});
+     }
+   }else{
+     currentPivots=d.pivots||new Array();currentStepPivots=d.stepPivots||new Array();
+   }
+   window._lastRawPivots={coin:curCoin,tf:curTf,pivots:d.pivots||[],stepPivots:d.stepPivots||[]};
+   window._applyPivotBaseMode=function(){
+     if(window.pivotBaseMode==="1W"&&["5m","15m"].includes(curTf)){
+       if(window._weeklyPivotsCache&&window._weeklyPivotsCache[curCoin]){
+         currentPivots=window._weeklyPivotsCache[curCoin].pivots;
+         currentStepPivots=window._weeklyPivotsCache[curCoin].stepPivots;
+         if(typeof renderOverlay==="function")renderOverlay();
+       }else{
+         const _tCoin=curCoin;
+         fetch("/api/candles?symbol="+encodeURIComponent(_tCoin)+"&tf=1h").then(r=>r.json()).then(wd=>{
+           if(wd&&Array.isArray(wd.pivots)&&wd.pivots.length){
+             window._weeklyPivotsCache[_tCoin]={pivots:wd.pivots,stepPivots:wd.stepPivots||[]};
+             if(curCoin===_tCoin&&window.pivotBaseMode==="1W"){
+               currentPivots=wd.pivots;currentStepPivots=wd.stepPivots||[];
+               if(typeof renderOverlay==="function")renderOverlay();
+             }
+           }
+         }).catch(()=>{});
+       }
+     }else if(window._lastRawPivots&&window._lastRawPivots.coin===curCoin&&window._lastRawPivots.tf===curTf){
+       currentPivots=window._lastRawPivots.pivots;
+       currentStepPivots=window._lastRawPivots.stepPivots;
+       if(typeof renderOverlay==="function")renderOverlay();
+     }
+   };
    const hotPlus=currentZones.find(z=>z.plus&&z.hot);
    if(hotPlus){const key=curCoin+"*"+curTf+"*"+hotPlus.label;if(key!==lastAlertKey){lastAlertKey=key;const isLong=hotPlus.side==="DEMAND";triggerVisualAlert("ТВХ "+curCoin+" ("+curTf+"): "+hotPlus.label+" ("+(isLong?"LONG":"SHORT")+")",isLong);}}
    currentZones.filter(z=>z.plus).forEach(z=>{const midPrice=Number(((z.top+z.bottom)/2).toFixed(p));mLines.push(mCandles.createPriceLine({price:midPrice,color:"rgba(0,0,0,0)",lineWidth:1,lineStyle:0,axisLabelVisible:true,title:""}));});
@@ -760,9 +809,9 @@ connect();
 
 
 </script>
-<script src="/tactical-analyst.js?v=2035"></script><script src="layers-panel.js?v=2035"></script>
-<script src="neon-draw.js?v=2060"></script>
-<script src="wedges.js?v=2035"></script>
+<script src="/tactical-analyst.js?v=2061"></script><script src="layers-panel.js?v=2061"></script>
+<script src="neon-draw.js?v=2061"></script>
+<script src="wedges.js?v=2061"></script>
 <script>
 setInterval(function() {
   var btcCard = Array.from(document.querySelectorAll("div")).find(function(el) {
