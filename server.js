@@ -444,6 +444,75 @@ engine.on("universeUpdate", results => {
     data: results
   });
 });
+
+app.get("/api/scanner/levels", async (req, res) => {
+  try {
+    const tf = String(req.query.timeframe || "2h");
+    const htf = ["1h", "2h", "4h", "1d"].includes(tf) ? "1w" : "1d";
+    let coins = Object.keys(engine.scanResults || {});
+    if (!coins.length) {
+      coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
+    }
+    coins = coins.slice(0, 40);
+
+    const hits = [];
+    const checkCoin = async (coin) => {
+      try {
+        const [data, htfData] = await Promise.all([
+          engine.getCandles(coin, tf, 90),
+          engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] }))
+        ]);
+        if (!data || !data.candles || data.candles.length < 20) return;
+
+        const lastClose = Number(data.candles[data.candles.length - 1].close);
+        const pivotSrc = (htfData.candles && htfData.candles.length >= 2) ? htfData.candles : data.candles;
+        const pivots = liqZones.calcPivotLevels(pivotSrc);
+
+        const levels = pivots
+          .filter(p => /^([RS][1-5]|P)$/.test(String(p.code || "")))
+          .map(p => ({
+            name: p.code,
+            price: Number(p.price),
+            kind: p.code.startsWith("R") ? "Сопротивление" : (p.code.startsWith("S") ? "Поддержка" : "Центральный пивот P")
+          }));
+
+        let nearest = null;
+        let minDist = Infinity;
+        for (const lv of levels) {
+          if (!lv.price || lv.price <= 0) continue;
+          const distPct = Math.abs(lv.price - lastClose) / lastClose * 100;
+          if (distPct <= 0.55 && distPct < minDist) {
+            minDist = distPct;
+            nearest = lv;
+          }
+        }
+        if (!nearest) return;
+
+        const prec = lastClose < 0.1 ? 5 : (lastClose < 1 ? 4 : (lastClose < 100 ? 2 : 1));
+        const isRes = nearest.price >= lastClose;
+        hits.push({
+          coin,
+          side: isRes ? "SHORT" : "LONG",
+          levelName: nearest.name,
+          kind: nearest.kind,
+          distPct: Number(minDist.toFixed(2)),
+          price: lastClose.toFixed(prec),
+          levelPrice: nearest.price.toFixed(prec)
+        });
+      } catch (e) {}
+    };
+
+    for (let i = 0; i < coins.length; i += 6) {
+      await Promise.all(coins.slice(i, i + 6).map(checkCoin));
+    }
+
+    hits.sort((a, b) => a.distPct - b.distPct);
+    res.json({ checked: coins.length, hits });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 server.listen(PORT, async () => {
   console.log("--------------------------------");
   console.log("LIQUIDITY RADAR PRO 3.0");
@@ -463,6 +532,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
