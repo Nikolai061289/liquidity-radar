@@ -212,86 +212,86 @@
   setInterval(injectWedgeButton, 1000);
 
   // Добавляем кнопку сканера "📐 Найти клинья" рядом с кнопкой "Найти монеты в Smart Zone +"
-  function injectWedgeScannerButton() {
-    if (document.getElementById("scanWedgesBtn")) return;
+  
+  function createScannerBtn(id, text, color, endpoint, emptyMsg, rowBuilder) {
+    if (document.getElementById(id)) return;
     const zoneBtn = document.getElementById("scanSmartZones");
     if (!zoneBtn || !zoneBtn.parentElement) return;
 
     const btn = document.createElement("button");
-    btn.id = "scanWedgesBtn";
+    btn.id = id;
     btn.className = zoneBtn.className;
-    btn.style.cssText = zoneBtn.style.cssText + ";margin-left:8px;border-color:#ffffff;color:#ffffff;";
-    btn.textContent = "📐 Найти клинья";
+    btn.style.cssText = zoneBtn.style.cssText + ";margin-left:8px;border-color:" + color + ";color:" + color + ";";
+    btn.textContent = text;
 
     btn.addEventListener("click", async () => {
       const statusEl = document.getElementById("zoneScanStatus");
       const tbody = document.getElementById("zoneHitsBody");
-      const tf = typeof curTf !== "undefined" ? curTf : "15m";
-      if (statusEl) statusEl.textContent = "Поиск клиньев (" + tf + ")... подождите 10-15 сек.";
+      const tf = typeof curTf !== "undefined" ? curTf : "2h";
+      if (statusEl) statusEl.textContent = "Сканирование (" + tf + ")... подождите 10-15 сек.";
       btn.disabled = true;
       try {
-        const r = await fetch("/api/scanner/wedges?timeframe=" + encodeURIComponent(tf));
+        const r = await fetch(endpoint + "?timeframe=" + encodeURIComponent(tf));
         const d = await r.json();
         const hits = d.hits || [];
-        if (statusEl) statusEl.textContent = "Проверено монет: " + (d.checked || 0) + " • Найдено клиньев (" + tf + "): " + hits.length;
+        if (statusEl) statusEl.textContent = "Проверено монет: " + (d.checked || 0) + " • Найдено (" + tf + "): " + hits.length;
         if (tbody) {
           tbody.replaceChildren();
           if (!hits.length) {
             const tr = document.createElement("tr");
             const td = document.createElement("td");
             td.colSpan = 7;
-            td.textContent = "Сейчас монет с чётким клином на " + tf + " не найдено.";
+            td.textContent = emptyMsg + " (" + tf + ").";
             tr.appendChild(td);
             tbody.appendChild(tr);
             return;
           }
           if (typeof playAlertSound === "function") playAlertSound(true);
           for (const h of hits) {
-            const tr = document.createElement("tr");
-            const isLong = h.side === "LONG";
-            const td1 = document.createElement("td"); td1.style.fontWeight = "bold"; td1.textContent = h.coin;
-            const td2 = document.createElement("td");
-            const sp = document.createElement("span");
-            sp.className = "hit-badge " + (isLong ? "hit-long" : "hit-short");
-            sp.style.borderColor = "#ffffff";
-            sp.textContent = h.zoneLabel + " • " + h.touches + " касаний";
-            td2.appendChild(sp);
-            const td3 = document.createElement("td"); td3.textContent = h.price;
-            const td4 = document.createElement("td"); td4.style.fontWeight = "bold"; td4.textContent = "Верх: " + h.upBound;
-            const td5 = document.createElement("td"); td5.style.color = "#ff2a6d"; td5.textContent = "Низ: " + h.loBound;
-            const td6 = document.createElement("td"); td6.style.color = "#00ff88"; td6.textContent = h.side;
-            const td7 = document.createElement("td");
-            const openBtn = document.createElement("button");
-            openBtn.textContent = "Открыть";
-            openBtn.onclick = () => {
-  const inp = document.getElementById("coinSearch");
-  const sBtn = document.getElementById("searchCoin");
-  const sym = document.getElementById("symbol");
-  if (inp && sBtn) {
-    inp.value = h.coin;
-    sBtn.click();
-  } else if (sym) {
-    sym.value = h.coin;
-    sym.dispatchEvent(new Event("change"));
-  }
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-            td7.appendChild(openBtn);
-            tr.append(td1, td2, td3, td4, td5, td6, td7);
-            tbody.appendChild(tr);
+            tbody.appendChild(rowBuilder(h));
           }
         }
       } catch (err) {
-        if (statusEl) statusEl.textContent = "Ошибка сканера клиньев: " + err.message;
+        if (statusEl) statusEl.textContent = "Ошибка сканера: " + err.message;
       } finally {
         btn.disabled = false;
       }
     });
 
-    zoneBtn.parentElement.insertBefore(btn, zoneBtn.nextSibling);
+    zoneBtn.parentElement.appendChild(btn);
   }
 
-  setInterval(injectWedgeScannerButton, 1000);
+  function makeOpenCell(coin) {
+    const td = document.createElement("td");
+    const openBtn = document.createElement("button");
+    openBtn.textContent = "Открыть";
+    openBtn.onclick = () => {
+      const inp = document.getElementById("coinSearch");
+      const sBtn = document.getElementById("searchCoin");
+      const sym = document.getElementById("symbol");
+      if (inp && sBtn) { inp.value = coin; sBtn.click(); }
+      else if (sym) { sym.value = coin; sym.dispatchEvent(new Event("change")); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    td.appendChild(openBtn);
+    return td;
+  }
+
+  setInterval(() => {
+    createScannerBtn("scanWedgesBtn", "📐 Найти клинья", "#ffffff", "/api/scanner/wedges", "Сейчас клиньев не найдено", (h) => {
+      const tr = document.createElement("tr");
+      const isLong = h.side === "LONG";
+      tr.innerHTML = `<td style="font-weight:bold">${h.coin}</td><td><span class="hit-badge ${isLong ? "hit-long" : "hit-short"}" style="border-color:#fff">${h.zoneLabel} • ${h.touches} касаний</span></td><td>${h.price}</td><td style="font-weight:bold">Верх: ${h.upBound}</td><td style="color:#ff2a6d">Низ: ${h.loBound}</td><td style="color:#00ff88">${h.side}</td>`;
+      tr.appendChild(makeOpenCell(h.coin));
+      return tr;
+    });
+
+    createScannerBtn("scanLevelsBtn", "🎯 У уровней (P/R/S)", "#ffd60a", "/api/scanner/levels", "Сейчас монет вплотную к P, R1–R5 или S1–S5 не найдено", (h) => {
+      const tr = document.createElement("tr");
+      const isLong = h.side === "LONG";
+      tr.innerHTML = `<td style="font-weight:bold">${h.coin}</td><td><span class="hit-badge ${isLong ? "hit-long" : "hit-short"}" style="border-color:#ffd60a">${h.levelName} (${h.kind}) • до уровня ${h.distPct}%</span></td><td>${h.price}</td><td style="font-weight:bold;color:#ffd60a">Уровень: ${h.levelPrice}</td><td>${h.distPct}%</td><td style="color:${isLong ? "#00ff88" : "#ff2a6d"};font-weight:bold">${h.side}</td>`;
+      tr.appendChild(makeOpenCell(h.coin));
+      return tr;
+    });
+  }, 800);
 })();
-
-
