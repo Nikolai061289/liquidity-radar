@@ -94,6 +94,22 @@ select,button{
   #mainChart { height: 480px !important; min-height: 480px !important; }
 }
 </style>
+<!-- watchlistScrollCss -->
+<style>
+#watchlistBox, #watchlistList, .watchlist-grid, #coinWatchlist {
+  max-height: 540px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding-right: 4px;
+}
+#watchlistBox::-webkit-scrollbar, #watchlistList::-webkit-scrollbar, .watchlist-grid::-webkit-scrollbar, #coinWatchlist::-webkit-scrollbar {
+  width: 6px;
+}
+#watchlistBox::-webkit-scrollbar-thumb, #watchlistList::-webkit-scrollbar-thumb, .watchlist-grid::-webkit-scrollbar-thumb, #coinWatchlist::-webkit-scrollbar-thumb {
+  background: #293747;
+  border-radius: 3px;
+}
+</style>
 </head>
 <body>
 
@@ -746,8 +762,24 @@ connect();
 <script src="/tactical-analyst.js?v=2028"></script><script src="layers-panel.js?v=2028"></script>
 <script src="neon-draw.js?v=2028"></script>
 <script src="wedges.js?v=2028"></script>
+<script>
+setInterval(function() {
+  var btcCard = Array.from(document.querySelectorAll("div")).find(function(el) {
+    return el.children.length >= 2 && /BTC\s+(15m|1h|2h|4h|1d)/.test(el.textContent || "") && el.offsetHeight < 90;
+  });
+  if (btcCard && btcCard.parentElement) {
+    var box = btcCard.parentElement;
+    if (box.children.length > 5 && box.style.overflowY !== "auto") {
+      box.style.maxHeight = "540px";
+      box.style.overflowY = "auto";
+      box.style.overflowX = "hidden";
+    }
+  }
+}, 1000);
+</script>
 </body>
 </html>
+
 
 
 
