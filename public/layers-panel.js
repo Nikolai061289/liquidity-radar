@@ -6,7 +6,7 @@ window.hideStepPivots = true;
     const anchor = drawBar || chartLayout;
     if (!anchor || document.getElementById("radarLayersBar")) return;
 
-    let state = { zones: true, liq: true, pivots: true, pivotMode: "AUTO", channel: true, route16: true, drawings: true };
+    let state = { zones: true, liq: true, pivots: true, pivotMode: "1W", channel: true, route16: true, drawings: true };
     try {
       state = Object.assign(state, JSON.parse(localStorage.getItem("radar_layers_v2") || "{}"));
     } catch (e) {}
@@ -30,7 +30,7 @@ window.hideStepPivots = true;
     bar.appendChild(title);
 
     function applyLayers() {
-      window.pivotBaseMode = state.pivotMode || "AUTO";
+      window.pivotBaseMode = state.pivotMode || "1W";
       try { localStorage.setItem("radar_layers_v2", JSON.stringify(state)); } catch (e) {}
 
       const ov = document.getElementById("zoneOverlay");
@@ -86,13 +86,13 @@ window.hideStepPivots = true;
     const modeBtn = document.createElement("button");
     const paintMode = () => {
       const is1W = (state.pivotMode === "1W");
-      modeBtn.textContent = is1W ? "📅 База: 1W (Неделя)" : "📅 База: АВТО (1W/1D)";
-      modeBtn.title = "Переключение расчёта пивотов на 5m/15m: АВТО (дневные) или 1W (недельные со старших ТФ)";
+      modeBtn.textContent = "📅 W: " + (is1W ? "ВКЛ" : "ВЫКЛ");
+      modeBtn.title = "Недельные пивоты (W) на младших таймфреймах (5m/15m): ВКЛ / ВЫКЛ";
       modeBtn.style.cssText =
         "padding:4px 9px;border-radius:6px;font-weight:bold;cursor:pointer;" +
-        "border:1px solid " + (is1W ? "#00f5d4" : "#3b5275") + ";" +
-        "color:" + (is1W ? "#00f5d4" : "#cbd5e1") + ";" +
-        "background:" + (is1W ? "rgba(0,245,212,0.12)" : "rgba(255,255,255,0.03)") + ";";
+        "border:1px solid " + (is1W ? "#00f5d4" : "#2a3950") + ";" +
+        "color:" + (is1W ? "#00f5d4" : "#64748b") + ";" +
+        "background:" + (is1W ? "rgba(255,255,255,0.04)" : "transparent") + ";";
     };
     paintMode();
     modeBtn.addEventListener("click", () => {
