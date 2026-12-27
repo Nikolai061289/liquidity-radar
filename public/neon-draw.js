@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
   const cw=document.querySelector(".chart-wrap"),cl=document.querySelector(".chart-layout");
   if(!cw||!cl)return;
   ["neonDrawBar","neonDrawCanvas"].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});
@@ -7,7 +7,7 @@
   cw.appendChild(cv);const ctx=cv.getContext("2d");
   const bar=document.createElement("div");bar.id="neonDrawBar";
   bar.style.cssText="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 4px;padding:6px 10px;background:#0b1322;border:1px solid #00f5d4;box-shadow:0 0 10px rgba(0,245,212,.2);border-radius:8px;font-size:12px;";
-  bar.innerHTML='<button id="ndT" style="border-color:#00f5d4;color:#00f5d4;font-weight:bold;padding:4px 10px">✏️ Рисовать: ВЫКЛ</button><select id="ndM" style="background:#09111e;color:#fff;border:1px solid #2b4c7e;border-radius:5px;padding:4px"><option value="brush">🖌️ Кисть</option><option value="hline">➖ Уровень (с ценой)</option><option value="line">📏 Линия</option><option value="rect">▭ Зона</option></select><div id="ndC" style="display:flex;gap:5px"><span data-c="#00f5d4" style="width:16px;height:16px;border-radius:50%;background:#00f5d4;box-shadow:0 0 8px #00f5d4;cursor:pointer;border:2px solid #fff"></span><span data-c="#ff1744" style="width:16px;height:16px;border-radius:50%;background:#ff1744;box-shadow:0 0 8px #ff1744;cursor:pointer;border:2px solid transparent"></span><span data-c="#2979ff" style="width:16px;height:16px;border-radius:50%;background:#2979ff;box-shadow:0 0 8px #2979ff;cursor:pointer;border:2px solid transparent"></span><span data-c="#00ff88" style="width:16px;height:16px;border-radius:50%;background:#00ff88;box-shadow:0 0 8px #00ff88;cursor:pointer;border:2px solid transparent"></span><span data-c="#ffea00" style="width:16px;height:16px;border-radius:50%;background:#ffea00;box-shadow:0 0 8px #ffea00;cursor:pointer;border:2px solid transparent"></span><span data-c="#e040fb" style="width:16px;height:16px;border-radius:50%;background:#e040fb;box-shadow:0 0 8px #e040fb;cursor:pointer;border:2px solid transparent"></span></div><input id="ndS" type="range" min="1" max="10" value="2" style="width:60px;accent-color:#00f5d4"><span id="ndV" style="color:#fff;font-weight:bold">2px</span><button id="ndF" style="padding:4px 8px;border-color:#ffd166;color:#ffd166;font-weight:bold">↩️ Удалить по очереди (0)</button><button id="ndX" style="padding:4px 8px;border-color:#ff4d6d;color:#ff4d6d">🗑️ Все</button>';
+  bar.innerHTML='<button id="ndT" style="border-color:#00f5d4;color:#00f5d4;font-weight:bold;padding:4px 10px">✏️ Рисовать: ВЫКЛ</button><select id="ndM" style="background:#09111e;color:#fff;border:1px solid #2b4c7e;border-radius:5px;padding:4px"><option value="cursor">🖱️ Курсор мышки</option><option value="brush">🖌️ Кисть</option><option value="hline">➖ Уровень (с ценой)</option><option value="line">📏 Линия</option><option value="rect">▭ Зона</option></select><div id="ndC" style="display:flex;gap:5px"><span data-c="#00f5d4" style="width:16px;height:16px;border-radius:50%;background:#00f5d4;box-shadow:0 0 8px #00f5d4;cursor:pointer;border:2px solid #fff"></span><span data-c="#ff1744" style="width:16px;height:16px;border-radius:50%;background:#ff1744;box-shadow:0 0 8px #ff1744;cursor:pointer;border:2px solid transparent"></span><span data-c="#2979ff" style="width:16px;height:16px;border-radius:50%;background:#2979ff;box-shadow:0 0 8px #2979ff;cursor:pointer;border:2px solid transparent"></span><span data-c="#00ff88" style="width:16px;height:16px;border-radius:50%;background:#00ff88;box-shadow:0 0 8px #00ff88;cursor:pointer;border:2px solid transparent"></span><span data-c="#ffea00" style="width:16px;height:16px;border-radius:50%;background:#ffea00;box-shadow:0 0 8px #ffea00;cursor:pointer;border:2px solid transparent"></span><span data-c="#e040fb" style="width:16px;height:16px;border-radius:50%;background:#e040fb;box-shadow:0 0 8px #e040fb;cursor:pointer;border:2px solid transparent"></span></div><input id="ndS" type="range" min="1" max="10" value="2" style="width:60px;accent-color:#00f5d4"><span id="ndV" style="color:#fff;font-weight:bold">2px</span><button id="ndF" style="padding:4px 8px;border-color:#ffd166;color:#ffd166;font-weight:bold">↩️ Удалить по очереди (0)</button><button id="ndX" style="padding:4px 8px;border-color:#ff4d6d;color:#ff4d6d">🗑️ Все</button>';
   cl.parentNode.insertBefore(bar,cl);
 
   let act=false,mode="brush",col="#00f5d4",lw=2,cur=null,wv=null,st={},lastPx=null;
@@ -94,7 +94,7 @@
     if(!p)return;
     lastPx={x,y};
     if(mode==="hline"){list().push({m:"hline",p:p.p,c:col,w:lw});save();scheduleDraw();return;}
-    if(mode==="waves"){
+    if(mode==="cursor"){const s=list().find(x=>x.m==="line"||x.m==="rect"||x.m==="hline");if(s){if(s.m==="hline")s.p=pt.p;else{const d1=Math.hypot(x-(toPx(s.p1)?.x||0),y-(toPx(s.p1)?.y||0)),d2=Math.hypot(x-(toPx(s.p2)?.x||0),y-(toPx(s.p2)?.y||0));cur={drag:s,key:d2<=d1?"p2":"p1"};}}return;}if(mode==="waves"){
       if(!wv)wv={m:"waves",pts:[p,p],c:col,w:lw};
       else{wv.pts[wv.pts.length-1]=p;if(wv.pts.length>=6){list().push(wv);wv=null;save();}else wv.pts.push(p);}
       scheduleDraw();return;
@@ -111,7 +111,7 @@
       else{cur.p2=p;scheduleDraw();}
     }
   });
-  window.addEventListener("mouseup",()=>{if(cur){list().push(cur);cur=null;lastPx=null;save();scheduleDraw();}});
+  window.addEventListener("mouseup",()=>{if(cur){if(!cur.drag)list().push(cur);cur=null;lastPx=null;save();scheduleDraw();}});
 })();
 
 
