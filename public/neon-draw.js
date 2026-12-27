@@ -104,13 +104,13 @@
       if(Math.hypot(x-b.x,y-b.y)<=18){cur={drag:s,mode:"end",key:"p2"};return;}
       if(Math.hypot(x-a.x,y-a.y)<=18){cur={drag:s,mode:"end",key:"p1"};return;}
       const minX=Math.min(a.x,b.x)-12,maxX=Math.max(a.x,b.x)+12,minY=Math.min(a.y,b.y)-12,maxY=Math.max(a.y,b.y)+12;
-      if(x>=minX&&x<=maxX&&y>=minY&&y<=maxY){cur={drag:s,mode:"move",st:pt,p1:{...s.p1},p2:{...s.p2}};return;}
+      if(x>=minX&&x<=maxX&&y>=minY&&y<=maxY){cur={drag:s,mode:"move",st:p,p1:{...s.p1},p2:{...s.p2}};return;}
     }else if(s.m==="hline"&&window.mCandles){
       const hy=window.mCandles.priceToCoordinate(s.p);
       if(hy!==null&&Math.abs(y-hy)<=14){cur={drag:s,mode:"hline"};return;}
     }else if(s.m==="brush"&&Array.isArray(s.pts)){
       if(s.pts.some(v=>{const p=toPx(v);return p&&Math.hypot(x-p.x,y-p.y)<=16;})){
-        cur={drag:s,mode:"brush",st:pt,pts:s.pts.map(v=>({...v}))};return;
+        cur={drag:s,mode:"brush",st:p,pts:s.pts.map(v=>({...v}))};return;
       }
     }
   }
@@ -127,12 +127,12 @@
     const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,p=toPt(x,y);
     if(!p)return;
     if(wv){wv.pts[wv.pts.length-1]=p;scheduleDraw();}
-    if(cur){
+    if(cur&&cur.drag){if(cur.mode==="end")cur.drag[cur.key]=p;else if(cur.mode==="hline")cur.drag.p=p.p;else if(cur.mode==="move"){const dt=p.t-cur.st.t,dp=p.p-cur.st.p;cur.drag.p1={t:cur.p1.t+dt,p:cur.p1.p+dp};cur.drag.p2={t:cur.p2.t+dt,p:cur.p2.p+dp};}else if(cur.mode==="brush"){const dt=p.t-cur.st.t,dp=p.p-cur.st.p;cur.drag.pts=cur.pts.map(v=>({t:v.t+dt,p:v.p+dp}));}scheduleDraw();return;}if(cur){
       if(cur.m==="brush"){if(!lastPx||Math.hypot(x-lastPx.x,y-lastPx.y)>=3){cur.pts.push(p);lastPx={x,y};scheduleDraw();}}
       else{cur.p2=p;scheduleDraw();}
     }
   });
-  window.addEventListener("mouseup",()=>{if(cur){if(!cur.drag)list().push(cur);cur=null;lastPx=null;save();scheduleDraw();}});
+  window.addEventListener("mouseup",()=>{if(cur&&cur.drag){if(cur.mode==="end")cur.drag[cur.key]=p;else if(cur.mode==="hline")cur.drag.p=p.p;else if(cur.mode==="move"){const dt=p.t-cur.st.t,dp=p.p-cur.st.p;cur.drag.p1={t:cur.p1.t+dt,p:cur.p1.p+dp};cur.drag.p2={t:cur.p2.t+dt,p:cur.p2.p+dp};}else if(cur.mode==="brush"){const dt=p.t-cur.st.t,dp=p.p-cur.st.p;cur.drag.pts=cur.pts.map(v=>({t:v.t+dt,p:v.p+dp}));}scheduleDraw();return;}if(cur){if(!cur.drag)list().push(cur);cur=null;lastPx=null;save();scheduleDraw();}});
 })();
 
 
