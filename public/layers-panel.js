@@ -20,7 +20,7 @@
       { key: "pivots", label: "📍 Пивоты", col: "#ffd166" },
       { key: "channel", label: "〰️ Канал", col: "#7ae0ff" },
       
-      { key: "drawings", label: "✏️ Рисунки", col: "#e040fb" }
+      
     ];
 
     const title = document.createElement("span");
@@ -94,4 +94,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initLayersPanel);
   else setTimeout(initLayersPanel, 150);
 })();
+
 
