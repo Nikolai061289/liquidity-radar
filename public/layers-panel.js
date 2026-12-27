@@ -1,3 +1,4 @@
+window.hideStepPivots = true;
 (function () {
   function initLayersPanel() {
     const drawBar = document.getElementById("neonDrawBar");
