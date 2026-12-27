@@ -94,7 +94,28 @@
     if(!p)return;
     lastPx={x,y};
     if(mode==="hline"){list().push({m:"hline",p:p.p,c:col,w:lw});save();scheduleDraw();return;}
-    if(mode==="cursor"){const s=list().find(x=>x.m==="line"||x.m==="rect"||x.m==="hline");if(s){if(s.m==="hline")s.p=pt.p;else{const d1=Math.hypot(x-(toPx(s.p1)?.x||0),y-(toPx(s.p1)?.y||0)),d2=Math.hypot(x-(toPx(s.p2)?.x||0),y-(toPx(s.p2)?.y||0));cur={drag:s,key:d2<=d1?"p2":"p1"};}}return;}if(mode==="waves"){
+    if(mode==="cursor"){
+  const items=list();
+  for(let i=items.length-1;i>=0;i--){
+    const s=items[i];
+    if(s.m==="line"||s.m==="rect"){
+      const a=toPx(s.p1),b=toPx(s.p2);
+      if(!a||!b)continue;
+      if(Math.hypot(x-b.x,y-b.y)<=18){cur={drag:s,mode:"end",key:"p2"};return;}
+      if(Math.hypot(x-a.x,y-a.y)<=18){cur={drag:s,mode:"end",key:"p1"};return;}
+      const minX=Math.min(a.x,b.x)-12,maxX=Math.max(a.x,b.x)+12,minY=Math.min(a.y,b.y)-12,maxY=Math.max(a.y,b.y)+12;
+      if(x>=minX&&x<=maxX&&y>=minY&&y<=maxY){cur={drag:s,mode:"move",st:pt,p1:{...s.p1},p2:{...s.p2}};return;}
+    }else if(s.m==="hline"&&window.mCandles){
+      const hy=window.mCandles.priceToCoordinate(s.p);
+      if(hy!==null&&Math.abs(y-hy)<=14){cur={drag:s,mode:"hline"};return;}
+    }else if(s.m==="brush"&&Array.isArray(s.pts)){
+      if(s.pts.some(v=>{const p=toPx(v);return p&&Math.hypot(x-p.x,y-p.y)<=16;})){
+        cur={drag:s,mode:"brush",st:pt,pts:s.pts.map(v=>({...v}))};return;
+      }
+    }
+  }
+  return;
+}if(mode==="waves"){
       if(!wv)wv={m:"waves",pts:[p,p],c:col,w:lw};
       else{wv.pts[wv.pts.length-1]=p;if(wv.pts.length>=6){list().push(wv);wv=null;save();}else wv.pts.push(p);}
       scheduleDraw();return;
