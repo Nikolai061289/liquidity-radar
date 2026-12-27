@@ -11,7 +11,7 @@
   cl.parentNode.insertBefore(bar,cl);
 
   let act=false,mode="brush",col="#00f5d4",lw=2,cur=null,wv=null,st={},lastPx=null;
-  const tfS={"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400};
+  const tfS={"5m":300,"15m":900,"1h":3600,"2h":7200,"4h":14400,"1d":86400};
   try{st=JSON.parse(localStorage.getItem("radar_nd_final_v1")||"{}");}catch(e){}
 
   const coin=()=>{const el=document.getElementById("activeCoinTitle");return (el&&el.textContent?el.textContent.trim():String(window.curCoin||"BTC")).toUpperCase();};
@@ -113,3 +113,4 @@
   });
   window.addEventListener("mouseup",()=>{if(cur){list().push(cur);cur=null;lastPx=null;save();scheduleDraw();}});
 })();
+
