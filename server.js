@@ -261,7 +261,7 @@ app.get("/api/scanner/wedges", async (req, res) => {
     if (!coins.length) {
       coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
     }
-    coins = coins.slice(0, 40);
+    coins = coins.slice(0, 24);
 
     function findWedgeServer(candles) {
       const win = candles.slice(-45);
@@ -327,7 +327,7 @@ app.get("/api/scanner/wedges", async (req, res) => {
     const hits = [];
     const checkCoin = async (coin) => {
       try {
-        const data = await engine.getCandles(coin, tf, 90);
+        const data = await withFastTimeout(engine.getCandles(coin, tf, 50), 4000, null);
         if (!data || !data.candles || data.candles.length < 25) return;
         const w = findWedgeServer(data.candles);
         if (!w) return;
@@ -346,7 +346,7 @@ app.get("/api/scanner/wedges", async (req, res) => {
       } catch (e) {}
     };
 
-    for (let i = 0; i < coins.length; i += 6) {
+    for (let i = 0; i < coins.length; i += 3) {
       await Promise.all(coins.slice(i, i + 6).map(checkCoin));
     }
 
@@ -372,7 +372,7 @@ app.get("/api/scanner/zones", async (req, res) => {
       try {
         const [data, htfData, spotBook] = await Promise.all([
           engine.getCandles(coin, tf, 120),
-          engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] })),
+          withFastTimeout(engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] })), 4000, { candles: [] }),
           withFastTimeout(_spotAgg.fetchSpotAggregatedBook(coin).catch(() => null), 3000, null)
         ]);
         if (!data.candles || data.candles.length < 20) return;
@@ -453,14 +453,14 @@ app.get("/api/scanner/levels", async (req, res) => {
     if (!coins.length) {
       coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
     }
-    coins = coins.slice(0, 40);
+    coins = coins.slice(0, 24);
 
     const hits = [];
     const checkCoin = async (coin) => {
       try {
         const [data, htfData] = await Promise.all([
-          engine.getCandles(coin, tf, 90),
-          engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] }))
+          withFastTimeout(engine.getCandles(coin, tf, 50), 4000, null),
+          withFastTimeout(engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] })), 4000, { candles: [] })
         ]);
         if (!data || !data.candles || data.candles.length < 20) return;
 
@@ -502,7 +502,7 @@ app.get("/api/scanner/levels", async (req, res) => {
       } catch (e) {}
     };
 
-    for (let i = 0; i < coins.length; i += 6) {
+    for (let i = 0; i < coins.length; i += 3) {
       await Promise.all(coins.slice(i, i + 6).map(checkCoin));
     }
 
@@ -532,6 +532,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
