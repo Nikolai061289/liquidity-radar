@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -82,8 +82,8 @@ select,button{
   @media(max-width:950px){.chart-layout{flex-direction:column}.watchlist-box{width:100%;height:220px}}
   
 
-.zone-box.spot-zone{border:2px solid #00f5d4 !important;box-shadow:0 0 14px rgba(0,245,212,0.45), inset 0 0 10px rgba(0,245,212,0.2) !important;}
-.zone-box.spot-liq-combo{border:2px solid #ffd166 !important;box-shadow:0 0 18px rgba(255,209,102,0.6), inset 0 0 12px rgba(0,245,212,0.3) !important;}
+.zone-box.spot-zone{border:2px solid #00f5d4 !important;/* box-shadow removed for FPS */}
+.zone-box.spot-liq-combo{border:2px solid #ffd166 !important;/* box-shadow removed for FPS */}
 </style><style>
 @media (max-width: 768px) {
   html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; overflow-x: hidden !important; }
@@ -109,6 +109,11 @@ select,button{
   background: #293747;
   border-radius: 3px;
 }
+</style>
+<style id="radar-perf-patch">
+  * { box-shadow: none !important; text-shadow: none !important; backdrop-filter: none !important; }
+  canvas { will-change: transform; }
+  #chart, #tvchart, .chart-container, [id*="chart"] { min-width: 0 !important; overflow: hidden !important; }
 </style>
 </head>
 <body>
@@ -172,7 +177,7 @@ select,button{
 </section>
 
  <div id="alertBanner" class="alert-banner"><span id="alertText">Сигнал: Smart Zone +</span><button id="closeAlertBtn" style="padding:4px 10px">OK</button></div><section><h3>Маршрут ликвидности <span id="scenarioBias" class="status" style="float:right">ОЖИДАНИЕ...</span></h3><div class="route-box"><div class="route-step green" id="step1">1. СНАЧАЛА: —</div><div class="route-step yellow" id="step2">2. ПОТОМ: —</div><p class="muted" id="scenarioSummary" style="margin:6px 0 0 0">Загрузка...</p><div id="tradePlanBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #293747;font-size:14px;font-weight:bold;color:#00f5d4">Расчёт ТВХ / SL / TP1...</div><div id="derivBox" style="margin-top:6px;font-size:12px;color:#7ae0ff">Funding Rate & Open Interest: загрузка...</div><div id="whaleBox" style="margin-top:8px;padding:8px 10px;background:#0d182b;border:1px solid #2b4c7e;border-radius:6px;font-size:13px">🐋 <b>Сетапы китов:</b> анализ стаканов 12 бирж...</div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Smart Zones & Pivot Liquidity Map [v2.6] (<span id="activeCoinTitle">BTC</span>)</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="soundToggle" style="border-color:#00f5d4;color:#00f5d4">Звук: ВКЛ</button><button id="testSound" style="padding:6px 10px;font-size:12px">Тест звука</button><div id="tfGroup" style="display:flex;gap:6px"><button class="tf-btn" data-tf="5m">5m</button><button class="tf-btn active" data-tf="15m">15m</button><button class="tf-btn" data-tf="1h">1h</button>
-    <button class="tf-btn" data-tf="2h">2ч</button><button class="tf-btn" data-tf="4h">4h</button><button class="tf-btn" data-tf="1d">1d</button></div></div></div><div class="chart-layout"><div class="chart-wrap"><div id="mainChart"></div><div id="zoneOverlay"></div><div id="candleCountdown">00:00</div></div><div id="watchlistBox" class="watchlist-box"><div class="wl-head"><span>📋 Мои монеты</span><button id="clearWlBtn" style="padding:2px 6px;font-size:10px">Очистить</button></div><div id="wlList" class="wl-list"></div></div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Умный поиск ТВХ — Монеты в Smart Zone +</h3><button id="scanSmartZones" style="background:#00c853;border-color:#00ff88;font-weight:bold">Найти монеты в Smart Zone +</button></div><p id="zoneScanStatus" class="muted" style="margin:8px 0">Нажмите кнопку, чтобы проверить монеты на касание Smart Zone +</p><table><thead><tr><th>Монета</th><th>Сигнал ТВХ</th><th>Текущая цена</th><th>ТВХ (Вход)</th><th>Стоп-лосс</th><th>Тейк-профит 1</th><th>График</th></tr></thead><tbody id="zoneHitsBody"><tr><td colspan="5">Ожидание проверки зон...</td></tr></tbody></table></section>
+    <button class="tf-btn" data-tf="2h">2ч</button><button class="tf-btn" data-tf="4h">4h</button><button class="tf-btn" data-tf="1d">1d</button></div></div></div><div class="chart-layout"><div class="chart-wrap"><div id="mainChart"></div><div id="zoneOverlay"></div><div id="candleCountdown">00:00</div></div><div id="watchlistBox" class="watchlist-box"><div class="wl-head"><span>📋 Мои монеты</span><button id="clearWlBtn" style="padding:2px 6px;font-size:10px">Очистить</button></div><div id="wlList" class="wl-list"></div></div></div></section><section><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Умный поиск ТВХ — Монеты в Smart Zone +</h3><button id="scanSmartZones" style="background:#00c853;border-color:#00ff88;font-weight:bold">Найти монеты в Smart Zone +</button> </div><p id="zoneScanStatus" class="muted" style="margin:8px 0">Нажмите кнопку, чтобы проверить монеты на касание Smart Zone +</p><table><thead><tr><th>Монета</th><th>Сигнал ТВХ</th><th>Текущая цена</th><th>ТВХ (Вход)</th><th>Стоп-лосс</th><th>Тейк-профит 1</th><th>График</th></tr></thead><tbody id="zoneHitsBody"><tr><td colspan="5">Ожидание проверки зон...</td></tr></tbody></table></section>
 <div class="cards">
   <div class="card">
    <small>Средняя цена бирж</small>
@@ -609,10 +614,10 @@ connect();
           return zMid > 0 && Math.abs(zMid - Number(lv.price)) / zMid <= 0.0085;
         });
         const line=document.createElement("div");
-        line.style.cssText="position:absolute;left:"+left+"px;width:"+(right-left)+"px;top:"+y+"px;height:"+(isGold?"2px":(lv.code==="P"?"1.5px":"1px"))+";background:"+(isGold?"#ffd60a":lv.color)+";opacity:"+(seg.isCurrent?(isGold?"1":"0.82"):"0.42")+";box-shadow:"+(isGold?"0 0 8px rgba(255,214,10,0.85)":"none")+";pointer-events:none;";
+        line.style.cssText="position:absolute;left:"+left+"px;width:"+(right-left)+"px;top:"+y+"px;height:"+(isGold?"2px":(lv.code==="P"?"1.5px":"1px"))+";background:"+(isGold?"#ffd60a":lv.color)+";opacity:"+(seg.isCurrent?(isGold?"1":"0.82"):"0.42")+";/* box-shadow removed for FPS */pointer-events:none;";
         const lbl=document.createElement("span");
         lbl.textContent=(isGold?"★ GOLD ":"")+lv.code+" ("+lv.price+")";
-        lbl.style.cssText="position:absolute;left:6px;top:-13px;font-size:10px;font-weight:bold;color:"+lv.color+";text-shadow:0 1px 2px #000;white-space:nowrap;";
+        lbl.style.cssText="position:absolute;left:6px;top:-13px;font-size:10px;font-weight:bold;color:"+lv.color+";/* text-shadow removed for FPS */white-space:nowrap;";
         line.appendChild(lbl);
         overlay.appendChild(line);
       }
@@ -633,7 +638,7 @@ connect();
 
  function setupCharts(){
   if(!window.LightweightCharts)return;
-  const opts={layout:{background:{color:"#060911"},textColor:"#cfd8e3"},grid:{vertLines:{color:"#131c2e"},horzLines:{color:"#131c2e"}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:38},crosshair:{mode:1},rightPriceScale:{scaleMargins:{top:0.18,bottom:0.22}}};
+  const opts={layout:{background:{color:"#060911"},textColor:"#cfd8e3"},grid:{vertLines:{color:"#131c2e"},horzLines:{color:"#131c2e"}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:38},crosshair:{mode:1},rightPriceScale: { visible: true, minimumWidth: 68, borderVisible: true,scaleMargins:{top:0.18,bottom:0.22}}};
 
 
 
@@ -752,9 +757,9 @@ connect();
    if(hotPlus){const key=curCoin+"*"+curTf+"*"+hotPlus.label;if(key!==lastAlertKey){lastAlertKey=key;const isLong=hotPlus.side==="DEMAND";triggerVisualAlert("ТВХ "+curCoin+" ("+curTf+"): "+hotPlus.label+" ("+(isLong?"LONG":"SHORT")+")",isLong);}}
    currentZones.filter(z=>z.plus).forEach(z=>{const midPrice=Number(((z.top+z.bottom)/2).toFixed(p));mLines.push(mCandles.createPriceLine({price:midPrice,color:"rgba(0,0,0,0)",lineWidth:1,lineStyle:0,axisLabelVisible:true,title:""}));});
    (d.liqPools||new Array()).forEach(lp=>{mLines.push(mCandles.createPriceLine({price:Number(lp.price),color:lp.equal?"#ff9f1c":"rgba(255,159,28,0.8)",lineWidth:lp.equal?2:1,lineStyle:2,axisLabelVisible:true,title:lp.label}));});
-   (d.volumeNodes||new Array()).slice(0,2).forEach(n=>{mLines.push(mCandles.createPriceLine({price:Number(n.price),color:"rgba(255,255,255,0.85)",lineWidth:2,lineStyle:0,axisLabelVisible:false,title:""}));});
+   (d.volumeNodes||new Array()).slice(0,2).forEach(n=>{mLines.push(mCandles.createPriceLine({price:Number(n.price),color:"rgba(255,255,255,0.85)",lineWidth:2,lineStyle:0,axisLabelVisible: true,title:""}));});
    if(d.scenario){document.getElementById("scenarioBias").textContent=d.scenario.bias||"МАРШРУТ";document.getElementById("step1").textContent=d.scenario.step1||"—";document.getElementById("step2").textContent=d.scenario.step2||"—";document.getElementById("scenarioSummary").textContent=d.scenario.summary||"—";}
-   if(d.tradePlan){const tp=d.tradePlan,c=tp.side==="LONG"?"#00ff88":"#ff2a6d",sc=tp.score||75,badge=sc>=85?"🔥 A+ ("+sc+"%)":"ТВХ "+sc+"%",tBg=tp.triggerState==="FIRE"?"#00ff88":(tp.triggerState==="BLOCK"?"#ff9f1c":"#1d2d3e"),tCol=(tp.triggerState==="FIRE"||tp.triggerState==="BLOCK")?"#05080f":"#ffd60a",tBox=tp.triggerState==="FIRE"?"0 0 14px #00ff88":"none";document.getElementById("tradePlanBox").innerHTML='<span style="background:'+tBg+';color:'+tCol+';box-shadow:'+tBox+';font-weight:bold;padding:3px 9px;border-radius:5px;margin-right:8px">'+(tp.triggerText||badge)+'</span><span style="color:#7ae0ff;margin-right:8px">['+badge+']</span><span style="color:'+c+'">'+tp.side+':</span> ТВХ <b>'+tp.entry+'</b> &nbsp;|&nbsp; <span style="color:#ff2a6d">SL: '+tp.sl+'</span> &nbsp;|&nbsp; <span style="color:#00ff88">TP1: '+tp.tp1+'</span> &nbsp;|&nbsp; <span style="color:#ffd60a">TP2: '+tp.tp2+'</span>';if(tp.triggerState==="FIRE"){const fKey="FIRE*"+curCoin+"*"+curTf+"*"+tp.entry;if(fKey!==lastAlertKey){lastAlertKey=fKey;triggerVisualAlert("🎯 ТОЧНАЯ ТВХ СЕЙЧАС: "+curCoin+" ("+curTf+") "+tp.side+" по "+tp.entry,tp.side==="LONG");}}}
+   if(d.tradePlan){const tp=d.tradePlan,c=tp.side==="LONG"?"#00ff88":"#ff2a6d",sc=tp.score||75,badge=sc>=85?"🔥 A+ ("+sc+"%)":"ТВХ "+sc+"%",tBg=tp.triggerState==="FIRE"?"#00ff88":(tp.triggerState==="BLOCK"?"#ff9f1c":"#1d2d3e"),tCol=(tp.triggerState==="FIRE"||tp.triggerState==="BLOCK")?"#05080f":"#ffd60a",tBox=tp.triggerState==="FIRE"?"0 0 14px #00ff88":"none";document.getElementById("tradePlanBox").innerHTML='<span style="background:'+tBg+';color:'+tCol+';/* box-shadow removed for FPS */font-weight:bold;padding:3px 9px;border-radius:5px;margin-right:8px">'+(tp.triggerText||badge)+'</span><span style="color:#7ae0ff;margin-right:8px">['+badge+']</span><span style="color:'+c+'">'+tp.side+':</span> ТВХ <b>'+tp.entry+'</b> &nbsp;|&nbsp; <span style="color:#ff2a6d">SL: '+tp.sl+'</span> &nbsp;|&nbsp; <span style="color:#00ff88">TP1: '+tp.tp1+'</span> &nbsp;|&nbsp; <span style="color:#ffd60a">TP2: '+tp.tp2+'</span>';if(tp.triggerState==="FIRE"){const fKey="FIRE*"+curCoin+"*"+curTf+"*"+tp.entry;if(fKey!==lastAlertKey){lastAlertKey=fKey;triggerVisualAlert("🎯 ТОЧНАЯ ТВХ СЕЙЧАС: "+curCoin+" ("+curTf+") "+tp.side+" по "+tp.entry,tp.side==="LONG");}}}
    if(d.whaleSetup){const w=d.whaleSetup;document.getElementById("whaleBox").style.borderColor=w.color;document.getElementById("whaleBox").innerHTML='<span style="background:'+w.color+';color:#05080f;font-weight:bold;padding:2px 7px;border-radius:4px;margin-right:8px;font-size:11px">'+w.badge+'</span><b style="color:'+w.color+'">'+w.title+'</b><div style="margin-top:4px;font-size:12px;color:#cfd8e3">'+w.details+'</div>';} if(d.derivatives){const dv=d.derivatives,fTxt=dv.fundingRate!==null?(dv.fundingRate+"%"):"—",oiTxt=dv.openInterestUsd?(String.fromCharCode(36)+Math.round(dv.openInterestUsd/1000000)+"M"):"—";document.getElementById("derivBox").innerHTML="📊 <b>Фьючерсные метрики:</b> Funding Rate: <b>"+fTxt+"</b> &nbsp;|&nbsp; Open Interest (OI): <b>"+oiTxt+"</b>";}
    mChart.timeScale().scrollToRealTime();setTimeout(renderOverlay,120);
   }catch(err){console.error(err);var mc=document.getElementById("mainChart");if(mc&&!mc.querySelector("canvas")){mc.innerHTML="<div style=\"color:#ff2a6d;padding:16px;font-size:13px\">Ошибка загрузки свечей: "+err.message+"</div>";}}
@@ -827,8 +832,161 @@ setInterval(function() {
   }
 }, 1000);
 </script>
+<section id="extremeLevelsSection" style="border:1px solid #38bdf8;box-shadow:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <h3 style="margin:0;color:#38bdf8">Прицельный поиск у экстремумов: S4 / S5 / R4 / R5</h3>
+    <button id="scanExtremeLevelsBtn" style="background:#0284c7;border-color:#38bdf8;color:#fff;font-weight:bold;cursor:pointer">Найти монеты у S4, S5, R4, R5</button>
+  </div>
+  <p id="extLevelStatus" class="muted" style="margin:8px 0">Нажмите кнопку для поиска монет вплотную к S4, S5, R4 или R5</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Монета</th>
+        <th>Уровень</th>
+        <th>Направление</th>
+        <th>Текущая цена</th>
+        <th>Цена уровня</th>
+        <th>Дистанция</th>
+      </tr>
+    </thead>
+    <tbody id="extLevelsBody">
+      <tr><td colspan="6">Ожидание сканирования S4 / S5 / R4 / R5...</td></tr>
+    </tbody>
+  </table>
+</section>
+<script>
+(function(){
+  const btn = document.getElementById("scanExtremeLevelsBtn");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const st = document.getElementById("extLevelStatus");
+    const tb = document.getElementById("extLevelsBody");
+    const activeTfBtn = document.querySelector("#tfGroup .tf-btn.active");
+    const tf = activeTfBtn ? activeTfBtn.dataset.tf : "15m";
+    btn.disabled = true;
+    st.textContent = "Сканируем монеты возле S4, S5, R4, R5 (" + tf + ")...";
+    try {
+      const r = await fetch("/api/scanner/levels?onlyExtreme=1&timeframe=" + encodeURIComponent(tf));
+      const d = await r.json();
+      const hits = d.hits || [];
+      st.textContent = "Проверено монет: " + (d.checked || 0) + " • Найдено у S4/S5/R4/R5: " + hits.length;
+      if (!hits.length) {
+        tb.innerHTML = '<tr><td colspan="6">Сейчас ни одна монета не подошла вплотную к S4, S5, R4 или R5</td></tr>';
+      } else {
+        tb.innerHTML = hits.map(h => {
+          const clr = h.side === "LONG" ? "#22c55e" : "#ef4444";
+          return `<tr>
+            <td><b>${h.coin}</b></td>
+            <td style="color:#38bdf8;font-weight:bold">${h.levelName} (${h.kind})</td>
+            <td style="color:${clr};font-weight:bold">${h.side}</td>
+            <td>${h.price}</td>
+            <td>${h.levelPrice}</td>
+            <td>${h.distPct}%</td>
+          </tr>`;
+        }).join("");
+      }
+    } catch (e) {
+      st.textContent = "Ошибка запроса: " + e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+
+<script id="s4r4-universal-mobile">
+(function(){
+  function mountS4R4() {
+    if (document.getElementById("btnExtS4R4")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "btnExtS4R4";
+    btn.textContent = "🎯 У S4/S5/R4/R5 (Все ТФ)";
+
+    const btns = Array.from(document.querySelectorAll("button"));
+    const target = btns.find(b => b.offsetParent !== null && b.textContent && (b.textContent.includes("У уровней") || b.textContent.includes("Smart Zone") || b.textContent.includes("клинья")));
+
+    if (target && target.parentElement) {
+      target.parentElement.style.flexWrap = "wrap";
+      btn.style.cssText = "background:#0284c7;border:1px solid #38bdf8;color:#fff;font-weight:bold;padding:8px 12px;border-radius:7px;cursor:pointer;margin:4px;font-size:13px;";
+      target.parentElement.appendChild(btn);
+    } else {
+      // Резервная плавающая кнопка специально для мобильного экрана
+      btn.style.cssText = "position:fixed;bottom:14px;right:14px;z-index:99999;background:#0284c7;border:2px solid #38bdf8;color:#fff;font-weight:bold;padding:10px 14px;border-radius:10px;font-size:13px;cursor:pointer;";
+      document.body.appendChild(btn);
+    }
+
+    btn.onclick = async () => {
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Поиск S4/S5/R4/R5...";
+      try {
+        const r = await fetch("/api/scanner/levels?onlyExtreme=1&_=" + Date.now());
+        const d = await r.json();
+        const hits = d.hits || [];
+
+        // Если на странице есть стандартная таблица — заполняем её
+        const st = document.getElementById("zoneScanStatus");
+        const tb = document.getElementById("zoneHitsBody");
+        if (st) st.textContent = "Проверено (5m–1d): " + (d.checked || 0) + " • У S4/S5/R4/R5: " + hits.length;
+        if (tb) {
+          tb.innerHTML = hits.length ? hits.map(x => `<tr>
+            <td><b>${x.coin}</b></td>
+            <td style="color:${x.side==="LONG"?"#22c55e":"#ef4444"};font-weight:bold">${x.side} • ${x.levelName}</td>
+            <td>${x.price}</td>
+            <td>${x.levelPrice}</td>
+            <td>—</td>
+            <td>${x.distPct}%</td>
+            <td><button onclick="const i=document.getElementById('coinSearch');if(i){i.value='${x.coin}';document.getElementById('searchCoin')?.click();}">Открыть</button></td>
+          </tr>`).join("") : '<tr><td colspan="7">Нет монет возле S4, S5, R4 или R5</td></tr>';
+        }
+
+        // На мобильном экране дополнительно показываем удобную карточку прямо перед глазами
+        if (window.innerWidth <= 820 || !tb) {
+          let modal = document.getElementById("s4r4MobileModal");
+          if (modal) modal.remove();
+          modal = document.createElement("div");
+          modal.id = "s4r4MobileModal";
+          modal.style.cssText = "position:fixed;inset:12px;z-index:100000;background:#0b1320;border:1px solid #38bdf8;border-radius:12px;padding:14px;overflow-y:auto;color:#fff;font-family:sans-serif;";
+          const listHtml = hits.length ? hits.map(x => {
+            const c = x.side === "LONG" ? "#22c55e" : "#ef4444";
+            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #1e293b">
+              <div>
+                <b style="font-size:15px">${x.coin}</b> <span style="color:${c};font-weight:bold;margin-left:6px">${x.side} • ${x.levelName}</span>
+                <div style="font-size:12px;color:#94a3b8;margin-top:3px">Цена: ${x.price} | Уровень: ${x.levelPrice} (${x.distPct}%)</div>
+              </div>
+              <button style="background:#0284c7;color:#fff;border:none;padding:7px 10px;border-radius:6px;font-weight:bold" onclick="document.getElementById('s4r4MobileModal').remove();const tfB=document.querySelector('#tfGroup .tf-btn[data-tf=\\'${x.tf}\\']');if(tfB)tfB.click();setTimeout(()=>{const i=document.getElementById('coinSearch');if(i){i.value='${x.coin}';document.getElementById('searchCoin')?.click();}},150);">График</button>
+            </div>`;
+          }).join("") : '<p style="color:#94a3b8;text-align:center;margin-top:30px">Ни на одном ТФ (5m–1d) сейчас нет монет вплотную к S4, S5, R4 или R5</p>';
+
+          modal.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:8px">
+            <b style="color:#38bdf8;font-size:15px">🎯 S4 / S5 / R4 / R5 (${hits.length})</b>
+            <button onclick="document.getElementById('s4r4MobileModal').remove()" style="background:#ef4444;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:bold">✕</button>
+          </div>${listHtml}`;
+          document.body.appendChild(modal);
+        }
+      } catch (e) {
+        alert("Ошибка поиска S4/S5/R4/R5: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
+    };
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountS4R4);
+  else mountS4R4();
+  setInterval(mountS4R4, 800);
+})();
+</script>
 </body>
 </html>
+
+
+
+
+
+
+
 
 
 

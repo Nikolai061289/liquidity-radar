@@ -50,6 +50,37 @@ app.use((req, res, next) => {
   res.setHeader("Expires", "0");
   next();
 });
+// mobile-s4r4-injector: отключаем кэш HTML и гарантируем загрузку кнопки S4/S5/R4/R5 на телефонах
+app.use((req, res, next) => {
+  if (req.path === "/" || req.path.endsWith(".html")) {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+    const origSend = res.send.bind(res);
+    res.send = function(body) {
+      if (typeof body === "string" && body.includes("</body>") && !body.includes("ext-s4r4-client.js")) {
+        body = body.replace("</body>", '<script src="/ext-s4r4-client.js?v=' + Date.now() + '"></script></body>');
+      }
+      return origSend(body);
+    };
+  }
+  next();
+});
+app.get(["/", "/index.html"], (req, res, next) => {
+  try {
+    const fs = require("fs");
+    const path = require("path");
+    const htmlPath = path.join(__dirname, "public", "index.html");
+    if (!fs.existsSync(htmlPath)) return next();
+    let html = fs.readFileSync(htmlPath, "utf8");
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+    return res.send(html);
+  } catch (e) {
+    return next();
+  }
+});
 app.use(express.static(path.join(__dirname, "public")));
 
 function broadcast(data) {
@@ -445,7 +476,112 @@ engine.on("universeUpdate", results => {
   });
 });
 
+app.get("/ext-s4r4-client.js", (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.type("application/javascript").send(`
+    (function(){
+      function addExtBtn() {
+        if (document.getElementById("btnExtS4R4")) return;
+        const btns = Array.from(document.querySelectorAll("button"));
+        const target = btns.find(b => b.textContent && (b.textContent.includes("У уровней") || b.textContent.includes("Smart Zone +") || b.textContent.includes("клинья")));
+        if (!target || !target.parentElement) return;
+        target.parentElement.style.flexWrap = "wrap";
+        const btn = document.createElement("button");
+        btn.id = "btnExtS4R4";
+        btn.textContent = "🎯 У S4/S5/R4/R5 (Все ТФ)";
+        btn.style.cssText = "background:#0284c7;border:1px solid #38bdf8;color:#fff;font-weight:bold;padding:8px 10px;border-radius:7px;cursor:pointer;margin:4px 0 0 4px;font-size:13px;white-space:nowrap;";
+        btn.onclick = async () => {
+          const st = document.getElementById("zoneScanStatus");
+          const tb = document.getElementById("zoneHitsBody");
+          btn.disabled = true;
+          if (st) st.textContent = "Мульти-ТФ поиск (5m–1d) только у уровней S4, S5, R4, R5...";
+          try {
+            const r = await fetch("/api/scanner/levels?onlyExtreme=1&_t=" + Date.now());
+            const d = await r.json();
+            const hits = d.hits || [];
+            if (st) st.textContent = "Проверены все ТФ (5m–1d) • Найдено у S4/S5/R4/R5: " + hits.length;
+            if (tb) {
+              tb.innerHTML = hits.length ? hits.map(x => \`<tr>
+                <td><b>\${x.coin}</b></td>
+                <td style="color:\${x.side==="LONG"?"#22c55e":"#ef4444"};font-weight:bold">\${x.side} • \${x.levelName}</td>
+                <td>\${x.price}</td>
+                <td>\${x.levelPrice}</td>
+                <td>—</td>
+                <td>\${x.distPct}%</td>
+                <td><button onclick="const tfBtn=document.querySelector('#tfGroup .tf-btn[data-tf=\\'\${x.tf}\\']');if(tfBtn)tfBtn.click();setTimeout(()=>{const i=document.getElementById('coinSearch');if(i){i.value='\${x.coin}';document.getElementById('searchCoin')?.click();}},150);">Открыть</button></td>
+              </tr>\`).join("") : '<tr><td colspan="7">Нет монет вплотную к S4, S5, R4 или R5 (5m–1d)</td></tr>';
+            }
+          } catch (e) {
+            if (st) st.textContent = "Ошибка поиска: " + e.message;
+          } finally {
+            btn.disabled = false;
+          }
+        };
+        target.parentElement.appendChild(btn);
+      }
+      setInterval(addExtBtn, 500);
+    })();
+  `);
+});
 app.get("/api/scanner/levels", async (req, res) => {
+  if (req.query.onlyExtreme === "1") {
+    try {
+      const tfs = ["5m", "15m", "1h", "2h", "4h", "1d"];
+      let coins = Object.keys(engine.scanResults || {});
+      if (!coins.length) {
+        coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
+      }
+      coins = coins.slice(0, 24);
+      const hits = [];
+      for (const tf of tfs) {
+        const htf = ["1h", "2h", "4h", "1d"].includes(tf) ? "1w" : "1d";
+        const checkCoin = async (coin) => {
+          try {
+            const [data, htfData] = await Promise.all([
+              withFastTimeout(engine.getCandles(coin, tf, 50), 3500, null),
+              withFastTimeout(engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] })), 3500, { candles: [] })
+            ]);
+            if (!data || !data.candles || data.candles.length < 20) return;
+            const lastClose = Number(data.candles[data.candles.length - 1].close);
+            const pivotSrc = (htfData.candles && htfData.candles.length >= 2) ? htfData.candles : data.candles;
+            const pivots = liqZones.calcPivotLevels(pivotSrc);
+            const levels = pivots
+              .filter(p => /^[RS][45]$/.test(String(p.code || "")))
+              .map(p => ({
+                name: p.code,
+                price: Number(p.price),
+                kind: p.code.startsWith("R") ? "Сопротивление" : "Поддержка"
+              }));
+            for (const lv of levels) {
+              if (!lv.price || lv.price <= 0) continue;
+              const distPct = Math.abs(lv.price - lastClose) / lastClose * 100;
+              if (distPct <= 0.65) {
+                const prec = lastClose < 0.1 ? 5 : (lastClose < 1 ? 4 : (lastClose < 100 ? 2 : 1));
+                const isRes = lv.price >= lastClose;
+                hits.push({
+                  coin,
+                  tf,
+                  side: isRes ? "SHORT" : "LONG",
+                  levelName: lv.name + " [" + tf + "]",
+                  kind: lv.kind,
+                  distPct: Number(distPct.toFixed(2)),
+                  price: lastClose.toFixed(prec),
+                  levelPrice: lv.price.toFixed(prec)
+                });
+              }
+            }
+          } catch (e) {}
+        };
+        for (let i = 0; i < coins.length; i += 6) {
+          await Promise.all(coins.slice(i, i + 6).map(checkCoin));
+        }
+      }
+      hits.sort((a, b) => a.distPct - b.distPct);
+      return res.json({ checked: coins.length * tfs.length, hits });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+  }
   try {
     const tf = String(req.query.timeframe || "2h");
     const htf = ["1h", "2h", "4h", "1d"].includes(tf) ? "1w" : "1d";
@@ -532,6 +668,11 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
+
+
+
+
 
 
 
