@@ -476,6 +476,7 @@ engine.on("universeUpdate", results => {
   });
 });
 
+app.get("/health", (req, res) => res.status(200).send("OK"));
 app.get("/ext-s4r4-client.js", (req, res) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.type("application/javascript").send(`
@@ -717,6 +718,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
