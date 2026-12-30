@@ -292,7 +292,7 @@ app.get("/api/scanner/wedges", async (req, res) => {
     if (!coins.length) {
       coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
     }
-    coins = coins.slice(0, 24);
+    try { const u = require("./markets-universe.json"); const list = Array.isArray(u) ? u : (u.symbols || u.coins || Object.keys(u)); if (list && list.length > coins.length) coins = list.map(x => typeof x === "string" ? x : (x.symbol || x.coin || x.base)).filter(Boolean); } catch(e) {} coins = [...new Set(coins)].slice(0, 120);
 
     function findWedgeServer(candles) {
       const win = candles.slice(-45);
@@ -531,7 +531,7 @@ app.get("/api/scanner/levels", async (req, res) => {
       if (!coins.length) {
         coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
       }
-      coins = coins.slice(0, 24);
+      try { const u = require("./markets-universe.json"); const list = Array.isArray(u) ? u : (u.symbols || u.coins || Object.keys(u)); if (list && list.length > coins.length) coins = list.map(x => typeof x === "string" ? x : (x.symbol || x.coin || x.base)).filter(Boolean); } catch(e) {} coins = [...new Set(coins)].slice(0, 120);
       const hits = [];
       for (const tf of tfs) {
         const htf = ["1h", "2h", "4h", "1d"].includes(tf) ? "1w" : "1d";
@@ -589,7 +589,7 @@ app.get("/api/scanner/levels", async (req, res) => {
     if (!coins.length) {
       coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
     }
-    coins = coins.slice(0, 24);
+    try { const u = require("./markets-universe.json"); const list = Array.isArray(u) ? u : (u.symbols || u.coins || Object.keys(u)); if (list && list.length > coins.length) coins = list.map(x => typeof x === "string" ? x : (x.symbol || x.coin || x.base)).filter(Boolean); } catch(e) {} coins = [...new Set(coins)].slice(0, 120);
 
     const hits = [];
     const checkCoin = async (coin) => {
@@ -649,6 +649,55 @@ app.get("/api/scanner/levels", async (req, res) => {
   }
 });
 
+
+// === TELEGRAM RADAR ALERTS (S4, S5, R4, R5 on 1h-1d) ===
+const TG_BOT_TOKEN = process.env.TG_BOT_TOKEN || "9215385788:AAEbnNISD6DeBh_iF-Y9dhdx94DPdiDEfjE";
+const TG_CHAT_ID = process.env.TG_CHAT_ID || "1323477699";
+const _tgCooldown = new Map();
+
+async function sendRadarTg(text) {
+  if (!TG_BOT_TOKEN || !TG_CHAT_ID) return false;
+  try {
+    const apiUrl = ["https:/", "api.telegram.org", "bot" + TG_BOT_TOKEN, "sendMessage"].join("/");
+    const r = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: TG_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true })
+    });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
+app.get("/api/tg-test", async (req, res) => {
+  const ok = await sendRadarTg("✅ <b>RADARNIK</b> подключён!\nМониторинг <b>S4, S5, R4, R5</b> (ТФ: <b>1h, 2h, 4h, 1d</b>) по 120 монетам активен.");
+  res.json({ ok });
+});
+
+setInterval(async () => {
+  if (!TG_BOT_TOKEN || !TG_CHAT_ID) return;
+  try {
+    const port = process.env.PORT || 3000;
+    const auth = "Basic " + Buffer.from("admin:radar2026").toString("base64");
+    const r = await fetch("http://127.0.0.1:" + port + "/api/scanner/levels?onlyExtreme=1", { headers: { Authorization: auth } });
+    if (!r.ok) return;
+    const d = await r.json();
+    const now = Date.now();
+    for (const h of (d.hits || [])) {
+      if (!["1h", "2h", "4h", "1d"].includes(String(h.tf || ""))) continue;
+      const key = h.coin + "_" + h.levelName;
+      if (_tgCooldown.has(key) && now - _tgCooldown.get(key) < 4 * 3600 * 1000) continue;
+      _tgCooldown.set(key, now);
+      const is5 = /^[RS]5\b/.test(String(h.levelName || ""));
+      const badge = is5 ? "🔥 ЭКСТРЕМУМ 5-ГО УРОВНЯ" : "⚡ УРОВЕНЬ 4";
+      const icon = h.side === "LONG" ? "🟢" : "🔴";
+      const msg = icon + " <b>" + h.coin + "</b> • <b>" + h.side + "</b> у <b>" + h.levelName + "</b>\n" +
+                  badge + "\n" +
+                  "Цена: <code>" + h.price + "</code> | Уровень: <code>" + h.levelPrice + "</code> (" + h.distPct + "%)\n" +
+                  "🔗 https://onrender.com";
+      await sendRadarTg(msg);
+    }
+  } catch (e) {}
+}, 3 * 60 * 1000);
 server.listen(PORT, async () => {
   console.log("--------------------------------");
   console.log("LIQUIDITY RADAR PRO 3.0");
@@ -668,6 +717,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
