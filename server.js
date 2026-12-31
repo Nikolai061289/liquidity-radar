@@ -496,7 +496,7 @@ app.get("/ext-s4r4-client.js", (req, res) => {
           btn.disabled = true;
           if (st) st.textContent = "Мульти-ТФ поиск (5m–1d) только у уровней S4, S5, R4, R5...";
           try {
-            const r = await fetch("/api/scanner/levels?onlyExtreme=1&confirmed=1&_t=" + Date.now());
+            const r = await fetch("/api/scanner/levels?onlyExtreme=1&confirmed=1&htfOnly=1&_t=" + Date.now());
             const d = await r.json();
             const hits = d.hits || [];
             if (st) st.textContent = "Проверены все ТФ (5m–1d) • Найдено у S4/S5/R4/R5: " + hits.length;
@@ -526,7 +526,7 @@ app.get("/ext-s4r4-client.js", (req, res) => {
 app.get("/api/scanner/levels", async (req, res) => {
   if (req.query.onlyExtreme === "1") {
     try {
-      const tfs = ["5m", "15m", "1h", "2h", "4h", "1d"];
+      const tfs = req.query.htfOnly === "1" ? ["1h", "2h", "4h", "1d"] : ["5m", "15m", "1h", "2h", "4h", "1d"];
       let coins = Object.keys(engine.scanResults || {});
       if (!coins.length) {
         coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
@@ -566,32 +566,32 @@ app.get("/api/scanner/levels", async (req, res) => {
                 if (fullRange <= 0) continue;
                 if (isSup) {
                   const lowerWick = Math.min(o, c) - l;
-                  const touched = l <= lv.price * 1.0035;
+                  const touched = l <= lv.price * 1.006;
                   const closedAbove = c >= lv.price * 0.9985;
-                  if (touched && closedAbove && (lowerWick / fullRange >= 0.50)) {
+                  if (touched && closedAbove && (lowerWick / fullRange >= 0.35)) {
                     confirmReason = "Ложный пробой + Откуп (тень " + Math.round(lowerWick / fullRange * 100) + "%)";
                     break;
                   }
-                  if (touched && c > o && c > Number(cPrev.open) && bar === cCurr) {
+                  if (touched && c > o && c > o && bar === cCurr) {
                     confirmReason = "Бычье поглощение от поддержки";
                     break;
                   }
                 } else {
                   const upperWick = h - Math.max(o, c);
-                  const touched = h >= lv.price * 0.9965;
+                  const touched = h >= lv.price * 0.994;
                   const closedBelow = c <= lv.price * 1.0015;
-                  if (touched && closedBelow && (upperWick / fullRange >= 0.50)) {
+                  if (touched && closedBelow && (upperWick / fullRange >= 0.35)) {
                     confirmReason = "Ложный пробой + Отбой (тень " + Math.round(upperWick / fullRange * 100) + "%)";
                     break;
                   }
-                  if (touched && c < o && c < Number(cPrev.open) && bar === cCurr) {
+                  if (touched && c < o && c < o && bar === cCurr) {
                     confirmReason = "Медвежье поглощение от сопротивления";
                     break;
                   }
                 }
               }
               if (onlyConfirmed) {
-                if (!confirmReason || distPct > 1.1) continue;
+                if (!confirmReason || distPct > 1.5) continue;
               } else {
                 if (distPct > 0.65) continue;
               }
@@ -706,6 +706,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
