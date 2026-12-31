@@ -524,13 +524,38 @@ app.get("/ext-s4r4-client.js", (req, res) => {
   `);
 });
 
-const TG_BOT_TOKEN=process.env.TG_BOT_TOKEN||'9215385788:AAEbnNISD6DeBh_iF-Y9dhdx94DPdiDEfjE',TG_CHAT_ID=process.env.TG_CHAT_ID||'1323477699',_tgCd=new Map();async function sendTg(x){try{const kb={keyboard:[[{text:'?? SCAN'},{text:'?? ALL'}]],resize_keyboard:true,is_persistent:true};const r=await fetch(['https:/','api.telegram.org','bot'+TG_BOT_TOKEN,'sendMessage'].join('/'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:TG_CHAT_ID,text:x,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:kb})});return r.ok}catch(e){return false}}app.get('/api/tg-test',async(q,r)=>{r.json({ok:await sendTg('✅ <b>RADARNIK</b> в строю 24/7!')})});setInterval(async()=>{try{const p=process.env.PORT||3000,a='Basic '+Buffer.from('admin:radar2026').toString('base64'),r=await fetch('http://127.0.0.1:'+p+'/api/scanner/levels?onlyExtreme=1&confirmed=1&tgMode=1',{headers:{Authorization:a}});if(!r.ok)return;const d=await r.json(),n=Date.now();for(const h of(d.hits||[])){if(!['15m','1h','2h','4h','1d'].includes(String(h.tf||'')))continue;const k=h.coin+'_'+h.levelName;if(_tgCd.has(k)&&n-_tgCd.get(k)<14400000)continue;_tgCd.set(k,n);const ic=h.side==='LONG'?'🟢':'🔴',dm='liquidity-radar-1ztz'+'.onrender.com';await sendTg(ic+' <b>'+h.coin+'</b> • <b>'+h.side+'</b> у <b>'+h.levelName+'</b>\n✅ <i>'+(h.confirm||'Подтверждённый разворот')+'</i>\nЦена: <code>'+h.price+'</code> | Уровень: <code>'+h.levelPrice+'</code> ('+h.distPct+'%)\n🔗 https://'+dm)}}catch(e){}},180000);
+const TG_BOT_TOKEN = process.env.TG_BOT_TOKEN || '9215385788:AAEbnNISD6DeBh_iF-Y9dhdx94DPdiDEfjE';
+const TG_CHAT_ID = process.env.TG_CHAT_ID || '1323477699';
+const _tgCd = new Map();
 
+async function sendTg(text) {
+  try {
+    const kb = {
+      keyboard: [[{ text: '\uD83C\uDFAF SCAN' }, { text: '\uD83D\uDCE1 ALL' }]],
+      resize_keyboard: true,
+      is_persistent: true
+    };
+    const url = ['https:/', 'api.telegram.org', 'bot' + TG_BOT_TOKEN, 'sendMessage'].join('/');
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: TG_CHAT_ID,
+        text: text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+        reply_markup: kb
+      })
+    });
+    return r.ok;
+  } catch (e) {
+    return false;
+  }
+}
 
-app.get('/api/tg-report', async (req, res) => {
-  const showAll = req.query.all === '1';
-  const msg = await buildAndSendTgReport(showAll);
-  res.json({ ok: true, preview: msg });
+app.get('/api/tg-test', async (req, res) => {
+  const ok = await sendTg('\u2705 <b>RADARNIK</b> в строю 24/7!');
+  res.json({ ok });
 });
 
 async function buildAndSendTgReport(includeUnconfirmed) {
@@ -539,36 +564,73 @@ async function buildAndSendTgReport(includeUnconfirmed) {
     const a = 'Basic ' + Buffer.from('admin:radar2026').toString('base64');
     const url = 'http://127.0.0.1:' + p + '/api/scanner/levels?onlyExtreme=1' + (includeUnconfirmed ? '' : '&confirmed=1&tgMode=1');
     const r = await fetch(url, { headers: { Authorization: a } });
-    if (!r.ok) return '?????? ???????: ' + r.status;
+    if (!r.ok) {
+      await sendTg('\u26A0\uFE0F Ошибка сканера: HTTP ' + r.status);
+      return;
+    }
     const d = await r.json();
     const hits = (d.hits || []).filter(h => ['15m', '1h', '2h', '4h', '1d'].includes(String(h.tf || '')));
+    const domain = ['liquidity-radar-1ztz', 'onrender', 'com'].join('.');
+
     if (!hits.length) {
       const emptyTxt = includeUnconfirmed
-        ? '?? <b>????? ?? 120 ???????</b>\n?????? ??? ????? ???????? ? ??????? S4/S5/R4/R5 (15m?1d).'
-        : '?? <b>????? ?? 120 ???????</b>\n?????? ??? ?????????????? ?????????? ? S4/S5/R4/R5 (15m?1d). ??????? /all ????? ??????? ??? ?????? ? ??????.';
+        ? '\uD83D\uDCCA <b>ОТЧЁТ ПО 120 МОНЕТАМ</b>\nСейчас нет монет вплотную к уровням S4/S5/R4/R5 (15m–1d).\n\n\uD83D\uDD17 https://' + domain
+        : '\uD83D\uDCCA <b>ОТЧЁТ ПО 120 МОНЕТАМ</b>\nСейчас нет подтверждённых разворотов у S4/S5/R4/R5 (15m–1d). Жми <b>ALL</b>, чтобы увидеть все монеты у границ.\n\n\uD83D\uDD17 https://' + domain;
       await sendTg(emptyTxt);
-      return emptyTxt;
+      return;
     }
+
     const header = includeUnconfirmed
-      ? '?? <b>??? ?????? ? S4/S5/R4/R5 (' + hits.length + ' ??.)</b>\n\n'
-      : '?? <b>?????????????? ?????? S4/S5/R4/R5 (' + hits.length + ' ??.)</b>\n\n';
+      ? '\uD83D\uDCE1 <b>ВСЕ МОНЕТЫ У S4/S5/R4/R5 (' + hits.length + ' шт.)</b>\n\n'
+      : '\uD83C\uDFAF <b>ПОДТВЕРЖДЁННЫЕ РАЗВОРОТЫ S4/S5/R4/R5 (' + hits.length + ' шт.)</b>\n\n';
+
     const rows = hits.slice(0, 35).map(h => {
-      const ic = h.side === 'LONG' ? '??' : '??';
-      const conf = h.confirm ? ' ? <i>' + h.confirm + '</i>' : '';
-      return ic + ' <b>' + h.coin + '</b> [' + h.tf + '] <b>' + h.side + '</b> ? <b>' + h.levelName + '</b> (' + h.distPct + '%)\n????: <code>' + h.price + '</code> | ??: <code>' + h.levelPrice + '</code>' + conf;
+      const ic = h.side === 'LONG' ? '\uD83D\uDFE2' : '\uD83D\uDD34';
+      const conf = h.confirm ? ' • <i>' + h.confirm + '</i>' : '';
+      return ic + ' <b>' + h.coin + '</b> [' + h.tf + '] <b>' + h.side + '</b> у <b>' + h.levelName + '</b> (' + h.distPct + '%)\nЦена: <code>' + h.price + '</code> | Ур: <code>' + h.levelPrice + '</code>' + conf;
     });
-    const fullText = header + rows.join('\n\n') + '\n\n?? https://' + ['liquidity-radar-1ztz','onrender','com'].join('.');
+
+    const fullText = header + rows.join('\n\n') + '\n\n\uD83D\uDD17 https://' + domain;
     await sendTg(fullText.slice(0, 4000));
-    return fullText;
   } catch (e) {
-    return '?????? ??????: ' + e.message;
+    await sendTg('\u26A0\uFE0F Ошибка отчёта: ' + e.message);
   }
 }
 
-let _tgOffset = 0;
+app.get('/api/tg-report', async (req, res) => {
+  await buildAndSendTgReport(req.query.all === '1');
+  res.json({ ok: true });
+});
+
+// Авто-сигналы каждые 3 минуты (с антиспам-кулдауном 4 часа)
 setInterval(async () => {
   try {
-    const uUrl = ['https:/','api.telegram.org','bot'+TG_BOT_TOKEN,'getUpdates?timeout=10&offset='+_tgOffset].join('/');
+    const p = process.env.PORT || 3000;
+    const a = 'Basic ' + Buffer.from('admin:radar2026').toString('base64');
+    const r = await fetch('http://127.0.0.1:' + p + '/api/scanner/levels?onlyExtreme=1&confirmed=1&tgMode=1', { headers: { Authorization: a } });
+    if (!r.ok) return;
+    const d = await r.json();
+    const n = Date.now();
+    const domain = ['liquidity-radar-1ztz', 'onrender', 'com'].join('.');
+    for (const h of (d.hits || [])) {
+      if (!['15m', '1h', '2h', '4h', '1d'].includes(String(h.tf || ''))) continue;
+      const k = h.coin + '_' + h.levelName;
+      if (_tgCd.has(k) && n - _tgCd.get(k) < 14400000) continue;
+      _tgCd.set(k, n);
+      const ic = h.side === 'LONG' ? '\uD83D\uDFE2' : '\uD83D\uDD34';
+      await sendTg(ic + ' <b>' + h.coin + '</b> [' + h.tf + '] • <b>' + h.side + '</b> у <b>' + h.levelName + '</b>\n\u2705 <i>' + (h.confirm || 'Подтверждённый разворот') + '</i>\nЦена: <code>' + h.price + '</code> | Уровень: <code>' + h.levelPrice + '</code> (' + h.distPct + '%)\n\uD83D\uDD17 https://' + domain);
+    }
+  } catch (e) {}
+}, 180000);
+
+// Слушатель кнопок SCAN и ALL в Telegram
+let _tgOffset = 0;
+let _tgPolling = false;
+setInterval(async () => {
+  if (_tgPolling) return;
+  _tgPolling = true;
+  try {
+    const uUrl = ['https:/', 'api.telegram.org', 'bot' + TG_BOT_TOKEN, 'getUpdates?timeout=5&offset=' + _tgOffset].join('/');
     const r = await fetch(uUrl);
     if (!r.ok) return;
     const data = await r.json();
@@ -576,19 +638,19 @@ setInterval(async () => {
       _tgOffset = u.update_id + 1;
       const m = u.message;
       if (!m || String(m.chat.id) !== String(TG_CHAT_ID) || !m.text) continue;
-      const cmd = m.text.trim().toLowerCase();
-      if (cmd === '/start') {
-        await sendTg('?? <b>RADARNIK</b> ?????! ??? ?????? ?????:\n? <b>?? SCAN</b> ? ?????????????? ????????? ? S4/S5/R4/R5\n? <b>?? ALL</b> ? ??? ?????? ???????? ? S4/S5/R4/R5');
-      } else if (cmd.includes('scan') || cmd.includes('?????') || cmd.includes('?????')) {
-        await sendTg('? ???????? 120 ????? ?? ?????????????? ?????????...');
+      const txt = m.text.trim().toLowerCase();
+      if (txt === '/start') {
+        await sendTg('\uD83E\uDD16 <b>RADARNIK</b> готов! Жми кнопки внизу:\n• <b>\uD83C\uDFAF SCAN</b> — подтверждённые развороты у S4/S5/R4/R5\n• <b>\uD83D\uDCE1 ALL</b> — все монеты у границ S4/S5/R4/R5');
+      } else if (txt.includes('scan')) {
         await buildAndSendTgReport(false);
-      } else if (cmd.includes('all') || cmd.includes('???')) {
-        await sendTg('? ??????? ??? ?????? ? ??????? S4/S5/R4/R5...');
+      } else if (txt.includes('all')) {
         await buildAndSendTgReport(true);
       }
     }
-  } catch (e) {}
-}, 4000);
+  } catch (e) {} finally {
+    _tgPolling = false;
+  }
+}, 3000);
 
 app.get("/api/scanner/levels", async (req, res) => {
   if (req.query.onlyExtreme === "1") {
