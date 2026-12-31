@@ -496,7 +496,7 @@ app.get("/ext-s4r4-client.js", (req, res) => {
           btn.disabled = true;
           if (st) st.textContent = "Мульти-ТФ поиск (5m–1d) только у уровней S4, S5, R4, R5...";
           try {
-            const r = await fetch("/api/scanner/levels?onlyExtreme=1&confirmed=1&htfOnly=1&_t=" + Date.now());
+            const r = await fetch("/api/scanner/levels?onlyExtreme=1&confirmed=1&tgMode=1&htfOnly=1&_t=" + Date.now());
             const d = await r.json();
             const hits = d.hits || [];
             if (st) st.textContent = "Проверены все ТФ (5m–1d) • Найдено у S4/S5/R4/R5: " + hits.length;
@@ -706,6 +706,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
