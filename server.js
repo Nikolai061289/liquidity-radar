@@ -525,6 +525,8 @@ app.get("/ext-s4r4-client.js", (req, res) => {
 });
 
 const TG_BOT_TOKEN=process.env.TG_BOT_TOKEN||'9215385788:AAEbnNISD6DeBh_iF-Y9dhdx94DPdiDEfjE',TG_CHAT_ID=process.env.TG_CHAT_ID||'1323477699',_tgCd=new Map();async function sendTg(x){try{const r=await fetch(['https:/','api.telegram.org','bot'+TG_BOT_TOKEN,'sendMessage'].join('/'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:TG_CHAT_ID,text:x,parse_mode:'HTML',disable_web_page_preview:true})});return r.ok}catch(e){return false}}app.get('/api/tg-test',async(q,r)=>{r.json({ok:await sendTg('✅ <b>RADARNIK</b> в строю 24/7!')})});setInterval(async()=>{try{const p=process.env.PORT||3000,a='Basic '+Buffer.from('admin:radar2026').toString('base64'),r=await fetch('http://127.0.0.1:'+p+'/api/scanner/levels?onlyExtreme=1&confirmed=1&tgMode=1',{headers:{Authorization:a}});if(!r.ok)return;const d=await r.json(),n=Date.now();for(const h of(d.hits||[])){if(!['15m','1h','2h','4h','1d'].includes(String(h.tf||'')))continue;const k=h.coin+'_'+h.levelName;if(_tgCd.has(k)&&n-_tgCd.get(k)<14400000)continue;_tgCd.set(k,n);const ic=h.side==='LONG'?'🟢':'🔴',dm='liquidity-radar-1ztz'+'.onrender.com';await sendTg(ic+' <b>'+h.coin+'</b> • <b>'+h.side+'</b> у <b>'+h.levelName+'</b>\n✅ <i>'+(h.confirm||'Подтверждённый разворот')+'</i>\nЦена: <code>'+h.price+'</code> | Уровень: <code>'+h.levelPrice+'</code> ('+h.distPct+'%)\n🔗 https://'+dm)}}catch(e){}},180000);
+
+const TG_BOT_TOKEN=process.env.TG_BOT_TOKEN||'9215385788:AAEbnNISD6DeBh_iF-Y9dhdx94DPdiDEfjE',TG_CHAT_ID=process.env.TG_CHAT_ID||'1323477699',_tgCd=new Map();async function sendTg(x){try{const r=await fetch(['https:/','api.telegram.org','bot'+TG_BOT_TOKEN,'sendMessage'].join('/'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:TG_CHAT_ID,text:x,parse_mode:'HTML',disable_web_page_preview:true})});return r.ok}catch(e){return false}}app.get('/api/tg-test',async(q,r)=>{r.json({ok:await sendTg('✅ <b>RADARNIK</b> в строю 24/7!')})});setInterval(async()=>{try{const p=process.env.PORT||3000,a='Basic '+Buffer.from('admin:radar2026').toString('base64'),r=await fetch('http://127.0.0.1:'+p+'/api/scanner/levels?onlyExtreme=1&confirmed=1&tgMode=1',{headers:{Authorization:a}});if(!r.ok)return;const d=await r.json(),n=Date.now();for(const h of(d.hits||[])){if(!['15m','1h','2h','4h','1d'].includes(String(h.tf||'')))continue;const k=h.coin+'_'+h.levelName;if(_tgCd.has(k)&&n-_tgCd.get(k)<14400000)continue;_tgCd.set(k,n);const ic=h.side==='LONG'?'🟢':'🔴',dm='liquidity-radar-1ztz'+'.onrender.com';await sendTg(ic+' <b>'+h.coin+'</b> • <b>'+h.side+'</b> у <b>'+h.levelName+'</b>\n✅ <i>'+(h.confirm||'Подтверждённый разворот')+'</i>\nЦена: <code>'+h.price+'</code> | Уровень: <code>'+h.levelPrice+'</code> ('+h.distPct+'%)\n🔗 https://'+dm)}}catch(e){}},180000);
 app.get("/api/scanner/levels", async (req, res) => {
   if (req.query.onlyExtreme === "1") {
     try {
@@ -708,6 +710,7 @@ process.on("SIGINT", () => {
   wss.close();
   server.close(() => process.exit(0));
 });
+
 
 
 
