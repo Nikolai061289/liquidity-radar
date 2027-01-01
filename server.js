@@ -558,7 +558,10 @@ app.get('/api/tg-test', async (req, res) => {
   res.json({ ok });
 });
 
+let _lastReportTs = 0;
 async function buildAndSendTgReport(includeUnconfirmed) {
+  if (Date.now() - _lastReportTs < 10000) return;
+  _lastReportTs = Date.now();
   try {
     const p = process.env.PORT || 3000;
     const a = 'Basic ' + Buffer.from('admin:radar2026').toString('base64');
@@ -733,6 +736,10 @@ app.get("/api/scanner/levels", async (req, res) => {
                   }
                 }
               }
+              const validSidePosition = isSup
+                ? (lastClose >= lv.price * 0.999)
+                : (lastClose <= lv.price * 1.001);
+              if (!validSidePosition) continue;
               if (onlyConfirmed) {
                 if (!confirmReason || distPct > maxDistConf) continue;
               } else {
