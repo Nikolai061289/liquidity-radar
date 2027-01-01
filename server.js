@@ -532,7 +532,7 @@ const _tgCd = new Map();
 async function sendTg(text) {
   try {
     const kb = {
-      keyboard: [[{ text: '\uD83C\uDFAF SCAN' }, { text: '\uD83D\uDCE1 ALL' }], [{ text: '\uD83D\uDCCA Статистика' }, { text: '\uD83D\uDCC2 Открытые' }, { text: '\uD83D\uDCE5 Журнал CSV' }]],
+      keyboard: [[{ text: '\uD83C\uDFAF SCAN' }, { text: '\uD83D\uDCE1 ALL' }], [{ text: '\uD83D\uDCCA Статистика' }, { text: '\uD83D\uDCC2 Открытые' }, { text: '\uD83D\uDCDC Журнал' }]],
 
       resize_keyboard: true,
       is_persistent: true
@@ -645,7 +645,7 @@ setInterval(async () => {
       const m = u.message;
       if (!m || String(m.chat.id) !== String(TG_CHAT_ID) || !m.text) continue;
       const txt = m.text.trim().toLowerCase();
-      const rstRes = paperTrader.confirmReset(m.text); if (rstRes) { await sendTg(rstRes); continue; } if (txt === '/stats' || txt.includes('статистика')) { await sendTg(paperTrader.getGeneralStats()); } else if (txt === '/stats_pattern') { await sendTg(paperTrader.getGroupedStats('pattern', 'Паттерн')); } else if (txt === '/stats_tf') { await sendTg(paperTrader.getGroupedStats('tf', 'Таймфрейм')); } else if (txt === '/open' || txt.includes('открытые')) { await sendTg(await paperTrader.getOpenTradesText(engine)); } else if (txt === '/reset_test') { await sendTg(paperTrader.requestReset()); } else if (txt === '/journal' || txt.includes('журнал')) { try { const fd = new FormData(); fd.append('chat_id', TG_CHAT_ID); fd.append('document', new Blob([require('fs').readFileSync(paperTrader.CSV_PATH)], { type: 'text/csv' }), 'journal.csv'); await fetch(['https:/', 'api.telegram.org', 'bot' + TG_BOT_TOKEN, 'sendDocument'].join('/'), { method: 'POST', body: fd }); } catch (e) { await sendTg('Ошибка отправки CSV: ' + e.message); } } else if (txt === '/start') {
+      const rstRes = paperTrader.confirmReset(m.text); if (rstRes) { await sendTg(rstRes); continue; } if (txt === '/stats' || txt.includes('статистика')) { await sendTg(paperTrader.getGeneralStats()); } else if (txt === '/stats_pattern') { await sendTg(paperTrader.getGroupedStats('pattern', 'Паттерн')); } else if (txt === '/stats_tf') { await sendTg(paperTrader.getGroupedStats('tf', 'Таймфрейм')); } else if (txt === '/open' || txt.includes('открытые')) { await sendTg(await paperTrader.getOpenTradesText(engine)); } else if (txt === '/reset_test') { await sendTg(paperTrader.requestReset()); } else if (txt === '/journal' || txt.includes('журнал')) { await sendTg(paperTrader.getJournalText(15).slice(0, 4000)); } else if (txt === '/start') {
         await sendTg('\uD83E\uDD16 <b>RADARNIK</b> готов! Жми кнопки внизу:\n• <b>\uD83C\uDFAF SCAN</b> — подтверждённые развороты у S4/S5/R4/R5\n• <b>\uD83D\uDCE1 ALL</b> — все монеты у границ S4/S5/R4/R5');
       } else if (txt.includes('scan')) {
         await buildAndSendTgReport(false);

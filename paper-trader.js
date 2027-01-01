@@ -158,4 +158,39 @@ async function checkDailySummary(sendTg) {
     }
   } catch (e) {}
 }
-module.exports = { CSV_PATH, onSignal, checkOpenTrades, getGeneralStats, getGroupedStats, getOpenTradesText, requestReset, confirmReset, checkDailySummary };
+
+function fmtChisinau(iso) {
+  if (!iso) return "--";
+  try {
+    return new Intl.DateTimeFormat("ru-RU", {
+      timeZone: "Europe/Chisinau",
+      day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+    }).format(new Date(iso));
+  } catch (e) { return iso.slice(5, 16).replace("T", " "); }
+}
+
+function getJournalText(limit = 15) {
+  const closed = state.trades.filter(t => t.status !== "открыта").slice(-limit).reverse();
+  if (!closed.length) {
+    return "\uD83D\uDCDC <b>ЖУРНАЛ ЗАКРЫТЫХ СДЕЛОК</b>\n\nПока нет закрытых сделок. Как только сделка закроется по тейку, стопу или времени — она появится здесь.";
+  }
+  const rows = closed.map(t => {
+    const isWin = Number(t.resultUsdt) > 0;
+    const isSkip = String(t.status).startsWith("пропущен");
+    const ic = isSkip ? "\u23ED\uFE0F" : (isWin ? "\u2705" : "\u274C");
+    const sign = Number(t.resultUsdt) >= 0 ? "+" : "";
+    const openStr = fmtChisinau(t.openTime);
+    const closeStr = fmtChisinau(t.closeTime);
+    const resLine = isSkip
+      ? "Статус: <i>" + t.status + "</i>"
+      : "Итог: <b>" + sign + t.resultR + " R</b> (<b>" + sign + t.resultUsdt + " USDT</b>) • Баланс: <code>" + t.balanceAfter + "</code>";
+    return ic + " <b>" + t.coin + "</b> [" + t.tf + "] <b>" + t.side + "</b> (" + t.status + ")\n" +
+      "  \uD83D\uDD52 " + openStr + " \u2192 " + closeStr + "\n" +
+      "  Вход: <code>" + t.entry + "</code> | SL: <code>" + t.stop + "</code> | TP: <code>" + t.take + "</code>\n" +
+      "  Уровень: " + t.level + " • BTC 4H: " + t.btcTrend + "\n" +
+      "  " + resLine;
+  });
+  return "\uD83D\uDCDC <b>ЖУРНАЛ СДЕЛОК (последние " + closed.length + ")</b>\n\n" + rows.join("\n\n");
+}
+
+module.exports = { getJournalText, CSV_PATH, onSignal, checkOpenTrades, getGeneralStats, getGroupedStats, getOpenTradesText, requestReset, confirmReset, checkDailySummary };
