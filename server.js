@@ -1,3 +1,4 @@
+const paperTrader = require("./paper-trader");
 ﻿const mtfDeep = require("./deep-mtf");
 const deepLevels = require("./deep-levels");
 ﻿const liqZones = require("./liq-zones");
@@ -621,6 +622,7 @@ setInterval(async () => {
       if (_tgCd.has(k) && n - _tgCd.get(k) < 14400000) continue;
       _tgCd.set(k, n);
       const ic = h.side === 'LONG' ? '\uD83D\uDFE2' : '\uD83D\uDD34';
+      await paperTrader.onSignal(h, engine, sendTg);
       await sendTg(ic + ' <b>' + h.coin + '</b> [' + h.tf + '] • <b>' + h.side + '</b> у <b>' + h.levelName + '</b>\n\u2705 <i>' + (h.confirm || 'Подтверждённый разворот') + '</i>\nЦена: <code>' + h.price + '</code> | Уровень: <code>' + h.levelPrice + '</code> (' + h.distPct + '%)\n\uD83D\uDD17 https://' + domain);
     }
   } catch (e) {}
@@ -642,7 +644,7 @@ setInterval(async () => {
       const m = u.message;
       if (!m || String(m.chat.id) !== String(TG_CHAT_ID) || !m.text) continue;
       const txt = m.text.trim().toLowerCase();
-      if (txt === '/start') {
+      const rstRes = paperTrader.confirmReset(m.text); if (rstRes) { await sendTg(rstRes); continue; } if (txt === '/stats') { await sendTg(paperTrader.getGeneralStats()); } else if (txt === '/stats_pattern') { await sendTg(paperTrader.getGroupedStats('pattern', 'Паттерн')); } else if (txt === '/stats_tf') { await sendTg(paperTrader.getGroupedStats('tf', 'Таймфрейм')); } else if (txt === '/open') { await sendTg(await paperTrader.getOpenTradesText(engine)); } else if (txt === '/reset_test') { await sendTg(paperTrader.requestReset()); } else if (txt === '/journal') { try { const fd = new FormData(); fd.append('chat_id', TG_CHAT_ID); fd.append('document', new Blob([require('fs').readFileSync(paperTrader.CSV_PATH)], { type: 'text/csv' }), 'journal.csv'); await fetch(['https:/', 'api.telegram.org', 'bot' + TG_BOT_TOKEN, 'sendDocument'].join('/'), { method: 'POST', body: fd }); } catch (e) { await sendTg('Ошибка отправки CSV: ' + e.message); } } else if (txt === '/start') {
         await sendTg('\uD83E\uDD16 <b>RADARNIK</b> готов! Жми кнопки внизу:\n• <b>\uD83C\uDFAF SCAN</b> — подтверждённые развороты у S4/S5/R4/R5\n• <b>\uD83D\uDCE1 ALL</b> — все монеты у границ S4/S5/R4/R5');
       } else if (txt.includes('scan')) {
         await buildAndSendTgReport(false);
@@ -875,3 +877,5 @@ process.on("SIGINT", () => {
 
 
 
+
+setInterval(() => { paperTrader.checkOpenTrades(engine, sendTg); paperTrader.checkDailySummary(sendTg); }, 60000);
