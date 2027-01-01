@@ -562,20 +562,20 @@ async function buildAndSendTgReport(includeUnconfirmed) {
   try {
     const p = process.env.PORT || 3000;
     const a = 'Basic ' + Buffer.from('admin:radar2026').toString('base64');
-    const url = 'http://127.0.0.1:' + p + '/api/scanner/levels?onlyExtreme=1' + (includeUnconfirmed ? '' : '&confirmed=1&tgMode=1');
+    const url = 'http://127.0.0.1:' + p + '/api/scanner/levels?onlyExtreme=1&htfOnly=1' + (includeUnconfirmed ? '' : '&confirmed=1&tgMode=1');
     const r = await fetch(url, { headers: { Authorization: a } });
     if (!r.ok) {
       await sendTg('\u26A0\uFE0F Ошибка сканера: HTTP ' + r.status);
       return;
     }
     const d = await r.json();
-    const hits = (d.hits || []).filter(h => ['15m', '1h', '2h', '4h', '1d'].includes(String(h.tf || '')));
+    const hits = (d.hits || []).filter(h => ['1h', '2h', '4h', '1d'].includes(String(h.tf || '')));
     const domain = ['liquidity-radar-1ztz', 'onrender', 'com'].join('.');
 
     if (!hits.length) {
       const emptyTxt = includeUnconfirmed
-        ? '\uD83D\uDCCA <b>ОТЧЁТ ПО 120 МОНЕТАМ</b>\nСейчас нет монет вплотную к уровням S4/S5/R4/R5 (15m–1d).\n\n\uD83D\uDD17 https://' + domain
-        : '\uD83D\uDCCA <b>ОТЧЁТ ПО 120 МОНЕТАМ</b>\nСейчас нет подтверждённых разворотов у S4/S5/R4/R5 (15m–1d). Жми <b>ALL</b>, чтобы увидеть все монеты у границ.\n\n\uD83D\uDD17 https://' + domain;
+        ? '\uD83D\uDCCA <b>ОТЧЁТ ПО 120 МОНЕТАМ</b>\nСейчас нет монет вплотную к уровням S4/S5/R4/R5 (1h–1d).\n\n\uD83D\uDD17 https://' + domain
+        : '\uD83D\uDCCA <b>ОТЧЁТ ПО 120 МОНЕТАМ</b>\nСейчас нет подтверждённых разворотов у S4/S5/R4/R5 (1h–1d). Жми <b>ALL</b>, чтобы увидеть все монеты у границ.\n\n\uD83D\uDD17 https://' + domain;
       await sendTg(emptyTxt);
       return;
     }
@@ -607,14 +607,14 @@ setInterval(async () => {
   try {
     const p = process.env.PORT || 3000;
     const a = 'Basic ' + Buffer.from('admin:radar2026').toString('base64');
-    const r = await fetch('http://127.0.0.1:' + p + '/api/scanner/levels?onlyExtreme=1&confirmed=1&tgMode=1', { headers: { Authorization: a } });
+    const r = await fetch('http://127.0.0.1:' + p + '/api/scanner/levels?onlyExtreme=1&htfOnly=1&confirmed=1&tgMode=1', { headers: { Authorization: a } });
     if (!r.ok) return;
     const d = await r.json();
     const n = Date.now();
     const domain = ['liquidity-radar-1ztz', 'onrender', 'com'].join('.');
     for (const h of (d.hits || [])) {
-      if (!['15m', '1h', '2h', '4h', '1d'].includes(String(h.tf || ''))) continue;
-      const k = h.coin + '_' + h.levelName;
+      if (!['1h', '2h', '4h', '1d'].includes(String(h.tf || ''))) continue;
+      const k = h.coin + '_' + h.tf;
       if (_tgCd.has(k) && n - _tgCd.get(k) < 14400000) continue;
       _tgCd.set(k, n);
       const ic = h.side === 'LONG' ? '\uD83D\uDFE2' : '\uD83D\uDD34';
@@ -657,25 +657,35 @@ app.get("/api/scanner/levels", async (req, res) => {
     try {
       const tfs = req.query.htfOnly === "1" ? ["1h", "2h", "4h", "1d"] : ["5m", "15m", "1h", "2h", "4h", "1d"];
       let coins = Object.keys(engine.scanResults || {});
+      if (coins.length < 50) {
+        try {
+          const u = JSON.parse(require("fs").readFileSync("markets-universe.json", "utf8"));
+          const list = Array.isArray(u) ? u : (u.coins || u.markets || u.symbols || []);
+          const parsed = list.map(x => typeof x === "string" ? x : (x.symbol || x.coin || x.base || "")).map(s => s.replace(/USDT$|\/USDT$/i, "")).filter(Boolean);
+          if (parsed.length) coins = Array.from(new Set([...coins, ...parsed]));
+        } catch (e) {}
+      }
       if (!coins.length) {
         coins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "NEAR", "ADA", "AVAX", "LINK", "DOT", "SUI", "APT", "TON", "ARB", "OP", "WIF", "PEPE", "ENA", "ONDO", "TIA", "INJ", "RENDER", "FET", "TAO", "AAVE", "UNI", "ATOM", "FIL", "SEI", "JUP"];
       }
-      coins = coins.slice(0, 24);
+      coins = coins.slice(0, 120);
       const hits = [];
       for (const tf of tfs) {
-        const htf = ["1h", "2h", "4h", "1d"].includes(tf) ? "1w" : "1d";
+        const isMajorHtf = ["4h", "1d"].includes(tf);
+        const htf = isMajorHtf ? "1w" : "1d";
         const checkCoin = async (coin) => {
           try {
             const [data, htfData] = await Promise.all([
-              withFastTimeout(engine.getCandles(coin, tf, 50), 3500, null),
-              withFastTimeout(engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] })), 3500, { candles: [] })
+              withFastTimeout(engine.getCandles(coin, tf, 50), 5000, null),
+              withFastTimeout(engine.getCandles(coin, htf, 5).catch(() => ({ candles: [] })), 5000, { candles: [] })
             ]);
             if (!data || !data.candles || data.candles.length < 20) return;
             const lastClose = Number(data.candles[data.candles.length - 1].close);
             const pivotSrc = (htfData.candles && htfData.candles.length >= 2) ? htfData.candles : data.candles;
             const pivots = liqZones.calcPivotLevels(pivotSrc);
+            const levelRegex = isMajorHtf ? /^[RS][345]$/ : /^[RS][45]$/;
             const levels = pivots
-              .filter(p => /^[RS][45]$/.test(String(p.code || "")))
+              .filter(p => levelRegex.test(String(p.code || "")))
               .map(p => ({
                 name: p.code,
                 price: Number(p.price),
@@ -684,6 +694,10 @@ app.get("/api/scanner/levels", async (req, res) => {
             const onlyConfirmed = req.query.confirmed === "1";
             const cCurr = data.candles[data.candles.length - 1];
             const cPrev = data.candles[data.candles.length - 2];
+            const touchTol = isMajorHtf ? 0.015 : 0.008;
+            const maxDistConf = isMajorHtf ? 2.5 : 1.5;
+            const maxDistAll = isMajorHtf ? 1.2 : 0.75;
+
             for (const lv of levels) {
               if (!lv.price || lv.price <= 0) continue;
               const isSup = lv.name.startsWith("S");
@@ -695,34 +709,34 @@ app.get("/api/scanner/levels", async (req, res) => {
                 if (fullRange <= 0) continue;
                 if (isSup) {
                   const lowerWick = Math.min(o, c) - l;
-                  const touched = l <= lv.price * 1.006;
-                  const closedAbove = c >= lv.price * 0.9985;
+                  const touched = l <= lv.price * (1 + touchTol);
+                  const closedAbove = c >= lv.price * 0.995;
                   if (touched && closedAbove && (lowerWick / fullRange >= 0.35)) {
                     confirmReason = "Ложный пробой + Откуп (тень " + Math.round(lowerWick / fullRange * 100) + "%)";
                     break;
                   }
-                  if (touched && c > o && c > o && bar === cCurr) {
+                  if (touched && c > o && bar === cCurr) {
                     confirmReason = "Бычье поглощение от поддержки";
                     break;
                   }
                 } else {
                   const upperWick = h - Math.max(o, c);
-                  const touched = h >= lv.price * 0.994;
-                  const closedBelow = c <= lv.price * 1.0015;
+                  const touched = h >= lv.price * (1 - touchTol);
+                  const closedBelow = c <= lv.price * 1.005;
                   if (touched && closedBelow && (upperWick / fullRange >= 0.35)) {
                     confirmReason = "Ложный пробой + Отбой (тень " + Math.round(upperWick / fullRange * 100) + "%)";
                     break;
                   }
-                  if (touched && c < o && c < o && bar === cCurr) {
+                  if (touched && c < o && bar === cCurr) {
                     confirmReason = "Медвежье поглощение от сопротивления";
                     break;
                   }
                 }
               }
               if (onlyConfirmed) {
-                if (!confirmReason || distPct > 1.5) continue;
+                if (!confirmReason || distPct > maxDistConf) continue;
               } else {
-                if (distPct > 0.65) continue;
+                if (distPct > maxDistAll) continue;
               }
               const prec = lastClose < 0.1 ? 5 : (lastClose < 1 ? 4 : (lastClose < 100 ? 2 : 1));
               hits.push({
@@ -739,8 +753,8 @@ app.get("/api/scanner/levels", async (req, res) => {
             }
           } catch (e) {}
         };
-        for (let i = 0; i < coins.length; i += 6) {
-          await Promise.all(coins.slice(i, i + 6).map(checkCoin));
+        for (let i = 0; i < coins.length; i += 10) {
+          await Promise.all(coins.slice(i, i + 10).map(checkCoin));
         }
       }
       hits.sort((a, b) => a.distPct - b.distPct);
