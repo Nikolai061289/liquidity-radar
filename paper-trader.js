@@ -14,12 +14,13 @@ function saveState() {
       lines.push([t.id, t.openTime, t.closeTime || "", t.coin, t.tf, t.side, t.pattern, t.level, t.entry, t.stop, t.take, t.posSizeUsdt, t.leverage, t.riskUsdt, t.btcTrend, t.status, t.resultR ?? "", t.resultUsdt ?? "", t.balanceAfter ?? ""].map(escCsv).join(","));
     }
     fs.writeFileSync(CSV_PATH, "\uFEFF" + lines.join("\n"), "utf8");
+    syncToTelegramPin();
   } catch (e) { console.error("[PAPER] save err:", e.message); }
 }
 function loadState() {
   try {
     if (fs.existsSync(JSON_PATH)) { const r = JSON.parse(fs.readFileSync(JSON_PATH, "utf8")); if (r && Array.isArray(r.trades)) state = Object.assign(state, r); }
-    else saveState(); syncToTelegramPin();
+    else saveState();
   } catch (e) { console.error("[PAPER] load err:", e.message); }
 }
 loadState();

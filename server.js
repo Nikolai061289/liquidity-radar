@@ -639,7 +639,7 @@ setInterval(async () => {
   if (_tgPolling) return;
   _tgPolling = true;
   try {
-    const uUrl = ['https:/', 'api.telegram.org', 'bot' + TG_BOT_TOKEN, 'getUpdates?timeout=5&offset=' + _tgOffset].join('/');
+    const uUrl = ['https:/', 'api.telegram.org', 'bot' + TG_BOT_TOKEN, 'getUpdates?timeout=1&offset=' + _tgOffset].join('/');
     const r = await fetch(uUrl);
     if (!r.ok) return;
     const data = await r.json();
@@ -678,7 +678,7 @@ setInterval(async () => {
   } finally {
     _tgPolling = false;
   }
-}, 3000);
+}, 2000);
 
 app.get("/api/scanner/levels", async (req, res) => {
   if (req.query.onlyExtreme === "1") {
