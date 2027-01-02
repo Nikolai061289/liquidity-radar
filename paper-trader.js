@@ -19,7 +19,7 @@ function saveState() {
 function loadState() {
   try {
     if (fs.existsSync(JSON_PATH)) { const r = JSON.parse(fs.readFileSync(JSON_PATH, "utf8")); if (r && Array.isArray(r.trades)) state = Object.assign(state, r); }
-    else saveState();
+    else saveState(); syncToTelegramPin();
   } catch (e) { console.error("[PAPER] load err:", e.message); }
 }
 loadState();
@@ -193,4 +193,69 @@ function getJournalText(limit = 15) {
   return "\uD83D\uDCDC <b>ЖУРНАЛ СДЕЛОК (последние " + closed.length + ")</b>\n\n" + rows.join("\n\n");
 }
 
-module.exports = { getJournalText, CSV_PATH, onSignal, checkOpenTrades, getGeneralStats, getGroupedStats, getOpenTradesText, requestReset, confirmReset, checkDailySummary };
+
+let _tgToken = "", _tgChat = "", _pinMsgId = null;
+
+async function syncToTelegramPin() {
+  if (!_tgToken || !_tgChat) return;
+  try {
+    const compact = {
+      b: state.balance,
+      p: state.peakBalance,
+      d: state.lastDailyReportDate,
+      t: state.trades.slice(-30)
+    };
+    const payload = "PT_BACKUP_JSON:" + JSON.stringify(compact);
+    const base = ["https:/", "api.telegram.org", "bot" + _tgToken].join("/");
+    if (_pinMsgId) {
+      const r = await fetch(base + "/editMessageText", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: _tgChat, message_id: _pinMsgId, text: payload })
+      });
+      if (r.ok) return;
+    }
+    const s = await fetch(base + "/sendMessage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: _tgChat, text: payload, disable_notification: true })
+    });
+    if (s.ok) {
+      const d = await s.json();
+      _pinMsgId = d.result && d.result.message_id;
+      if (_pinMsgId) {
+        await fetch(base + "/pinChatMessage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: _tgChat, message_id: _pinMsgId, disable_notification: true })
+        });
+      }
+    }
+  } catch (e) {}
+}
+
+async function initTelegramBackup(token, chatId) {
+  _tgToken = token;
+  _tgChat = chatId;
+  try {
+    const base = ["https:/", "api.telegram.org", "bot" + _tgToken].join("/");
+    const r = await fetch(base + "/getChat?chat_id=" + _tgChat);
+    if (!r.ok) return;
+    const d = await r.json();
+    const pinned = d.result && d.result.pinned_message;
+    if (pinned && pinned.text && pinned.text.startsWith("PT_BACKUP_JSON:")) {
+      _pinMsgId = pinned.message_id;
+      const parsed = JSON.parse(pinned.text.slice("PT_BACKUP_JSON:".length));
+      if (parsed && Array.isArray(parsed.t) && parsed.t.length >= state.trades.length) {
+        state.balance = Number(parsed.b) || state.balance;
+        state.peakBalance = Number(parsed.p) || state.peakBalance;
+        state.lastDailyReportDate = parsed.d || "";
+        state.trades = parsed.t;
+        saveState();
+        console.log("[PAPER] Восстановлено сделок из Telegram:", state.trades.length);
+      }
+    }
+  } catch (e) {}
+}
+
+module.exports = { initTelegramBackup, getJournalText, CSV_PATH, onSignal, checkOpenTrades, getGeneralStats, getGroupedStats, getOpenTradesText, requestReset, confirmReset, checkDailySummary };

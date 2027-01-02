@@ -528,6 +528,7 @@ app.get("/ext-s4r4-client.js", (req, res) => {
 const TG_BOT_TOKEN = process.env.TG_BOT_TOKEN || '9215385788:AAEbnNISD6DeBh_iF-Y9dhdx94DPdiDEfjE';
 const TG_CHAT_ID = process.env.TG_CHAT_ID || '1323477699';
 const _tgCd = new Map();
+paperTrader.initTelegramBackup(TG_BOT_TOKEN, TG_CHAT_ID);
 
 async function sendTg(text) {
   try {
