@@ -1,4 +1,4 @@
-const paperTrader = require("./paper-trader");
+﻿const paperTrader = require("./paper-trader");
 ﻿const mtfDeep = require("./deep-mtf");
 const deepLevels = require("./deep-levels");
 ﻿const liqZones = require("./liq-zones");
@@ -905,6 +905,7 @@ setInterval(() => { paperTrader.checkOpenTrades(engine, sendTg); paperTrader.che
 
 // Auto-keepalive for OTC Whale Radar Bot (24/7)
 setInterval(() => {
-  const u = 'https://' + 'otc-whale-radar' + 'about:sanitized';
+  const u = 'https://' + 'otc-whale-radar' + '.' + 'onrender' + '.com/health';
   fetch(u).catch(() => {});
 }, 4 * 60 * 1000);
+
