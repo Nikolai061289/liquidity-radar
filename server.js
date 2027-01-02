@@ -533,8 +533,10 @@ paperTrader.initTelegramBackup(TG_BOT_TOKEN, TG_CHAT_ID);
 async function sendTg(text) {
   try {
     const kb = {
-      keyboard: [[{ text: '\uD83C\uDFAF SCAN' }, { text: '\uD83D\uDCE1 ALL' }], [{ text: '\uD83D\uDCCA Статистика' }, { text: '\uD83D\uDCC2 Открытые' }, { text: '\uD83D\uDCDC Журнал' }]],
-
+      keyboard: [
+        [{ text: '\uD83C\uDFAF SCAN' }, { text: '\uD83D\uDCE1 ALL' }],
+        [{ text: '\uD83D\uDCCA Статистика' }, { text: '\uD83D\uDCC2 Открытые' }, { text: '\uD83D\uDCDC Журнал' }]
+      ],
       resize_keyboard: true,
       is_persistent: true
     };
@@ -630,7 +632,7 @@ setInterval(async () => {
   } catch (e) {}
 }, 180000);
 
-// Слушатель кнопок SCAN и ALL в Telegram
+// Слушатель кнопок и команд бумажной торговли в Telegram
 let _tgOffset = 0;
 let _tgPolling = false;
 setInterval(async () => {
@@ -645,16 +647,35 @@ setInterval(async () => {
       _tgOffset = u.update_id + 1;
       const m = u.message;
       if (!m || String(m.chat.id) !== String(TG_CHAT_ID) || !m.text) continue;
-      const txt = m.text.trim().toLowerCase();
-      const rstRes = paperTrader.confirmReset(m.text); if (rstRes) { await sendTg(rstRes); continue; } if (txt === '/stats' || txt.includes('статистика')) { await sendTg(paperTrader.getGeneralStats()); } else if (txt === '/stats_pattern') { await sendTg(paperTrader.getGroupedStats('pattern', 'Паттерн')); } else if (txt === '/stats_tf') { await sendTg(paperTrader.getGroupedStats('tf', 'Таймфрейм')); } else if (txt === '/open' || txt.includes('открытые')) { await sendTg(await paperTrader.getOpenTradesText(engine)); } else if (txt === '/reset_test') { await sendTg(paperTrader.requestReset()); } else if (txt === '/journal' || txt.includes('журнал')) { await sendTg(paperTrader.getJournalText(15).slice(0, 4000)); } else if (txt === '/start') {
-        await sendTg('\uD83E\uDD16 <b>RADARNIK</b> готов! Жми кнопки внизу:\n• <b>\uD83C\uDFAF SCAN</b> — подтверждённые развороты у S4/S5/R4/R5\n• <b>\uD83D\uDCE1 ALL</b> — все монеты у границ S4/S5/R4/R5');
+      const rawTxt = m.text.trim();
+      const txt = rawTxt.toLowerCase();
+
+      const rstRes = paperTrader.confirmReset(rawTxt);
+      if (rstRes) { await sendTg(rstRes); continue; }
+
+      if (txt === '/start') {
+        await sendTg('\uD83E\uDD16 <b>RADARNIK</b> готов! Выбери действие в меню внизу:\n• <b>\uD83C\uDFAF SCAN</b> — подтверждённые развороты (1h–1d)\n• <b>\uD83D\uDCE1 ALL</b> — все монеты у уровней\n• <b>\uD83D\uDCCA Статистика</b> — итоги теста и баланс\n• <b>\uD83D\uDCC2 Открытые</b> — текущие сделки\n• <b>\uD83D\uDCDC Журнал</b> — история сделок');
       } else if (txt.includes('scan')) {
         await buildAndSendTgReport(false);
       } else if (txt.includes('all')) {
         await buildAndSendTgReport(true);
+      } else if (txt === '/stats' || txt.includes('статистик')) {
+        await sendTg(paperTrader.getGeneralStats());
+      } else if (txt === '/stats_pattern') {
+        await sendTg(paperTrader.getGroupedStats('pattern', 'Паттерн'));
+      } else if (txt === '/stats_tf') {
+        await sendTg(paperTrader.getGroupedStats('tf', 'Таймфрейм'));
+      } else if (txt === '/open' || txt.includes('открыт')) {
+        await sendTg(await paperTrader.getOpenTradesText(engine));
+      } else if (txt === '/journal' || txt.includes('журнал')) {
+        await sendTg(paperTrader.getJournalText(15).slice(0, 4000));
+      } else if (txt === '/reset_test') {
+        await sendTg(paperTrader.requestReset());
       }
     }
-  } catch (e) {} finally {
+  } catch (e) {
+    console.error('[TG POLL ERR]', e.message);
+  } finally {
     _tgPolling = false;
   }
 }, 3000);
