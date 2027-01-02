@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const cfg = require("./paper-config");
+let _tgToken = "", _tgChat = "", _pinMsgId = null;
 const CSV_PATH = path.join(__dirname, cfg.CSV_FILE);
 const JSON_PATH = path.join(__dirname, cfg.JSON_FILE);
 const HEADERS = ["id","open_time_utc","close_time_utc","coin","tf","side","pattern","level","entry","stop","take","pos_size_usdt","leverage","risk_usdt","btc_4h_trend","status","result_r","result_usdt","balance_after"];
@@ -194,8 +195,6 @@ function getJournalText(limit = 15) {
   return "\uD83D\uDCDC <b>ЖУРНАЛ СДЕЛОК (последние " + closed.length + ")</b>\n\n" + rows.join("\n\n");
 }
 
-
-let _tgToken = "", _tgChat = "", _pinMsgId = null;
 
 async function syncToTelegramPin() {
   if (!_tgToken || !_tgChat) return;
