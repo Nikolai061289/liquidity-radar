@@ -902,3 +902,9 @@ process.on("SIGINT", () => {
 
 
 setInterval(() => { paperTrader.checkOpenTrades(engine, sendTg); paperTrader.checkDailySummary(sendTg); }, 60000);
+
+// Auto-keepalive for OTC Whale Radar Bot (24/7)
+setInterval(() => {
+  const u = 'https://' + 'otc-whale-radar' + 'about:sanitized';
+  fetch(u).catch(() => {});
+}, 4 * 60 * 1000);
